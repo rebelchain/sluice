@@ -53,3 +53,8 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# Private research notes
+.research/
+.context/
+AGENTS.md
