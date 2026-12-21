@@ -10,156 +10,249 @@ export function SettlementDiagram() {
       <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
         <div className="flex items-center gap-2.5">
           <span className="sluice-tick" aria-hidden="true" />
-          <span className="sluice-eyebrow">Architecture · 1-Tx Atomic Settlement &amp; 2-Layer Clawback Guard</span>
+          <span className="sluice-eyebrow">
+            Architecture · 1-Tx Atomic Settlement &amp; 2-Layer Clawback Guard
+          </span>
         </div>
         <span className="font-mono text-[11px]" style={{ color: "var(--ink-dim)" }}>
           Soroban Protocol 30 · Zero Intermediary Custody
         </span>
       </div>
 
+      {/* Desktop & Tablet SVG Architecture Diagram */}
       <svg
-        viewBox="0 0 880 250"
-        className="w-full h-auto block"
+        viewBox="0 0 960 264"
+        className="hidden sm:block w-full h-auto"
         role="img"
         aria-label="Sluice 1-tx atomic direct settlement and two-layer SAC clawback circuit breaker diagram"
       >
         {/* Left Node: Seller */}
         <rect
-          x="16"
+          x="12"
           y="24"
-          width="196"
-          height="92"
+          width="236"
+          height="96"
           rx="10"
           fill="var(--canvas)"
           stroke="var(--line-strong)"
           strokeWidth="1.2"
         />
-        <text x="34" y="50" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.6" fontWeight="500">
+        <text x="28" y="48" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.4" fontWeight="500">
           RWA HOLDER (SELLER)
         </text>
-        <text x="34" y="74" fontSize="15" fill="var(--ink)" fontWeight="500">
+        <text x="28" y="74" fontSize="15" fill="var(--ink)" fontWeight="500">
           open_exit()
         </text>
-        <text x="34" y="96" fontSize="12" fill="var(--ink-secondary)">
+        <text x="28" y="98" fontSize="11.5" fill="var(--ink-secondary)">
           Escrows mockUSDY · 9950→9200 bps
         </text>
 
         {/* Center Node: Sluice Settlement */}
         <rect
-          x="306"
+          x="332"
           y="16"
-          width="268"
-          height="110"
+          width="296"
+          height="112"
           rx="12"
           fill="var(--canvas)"
           stroke="var(--accent)"
           strokeWidth="1.8"
         />
-        <text x="326" y="42" fontSize="10" fill="var(--accent-text)" letterSpacing="1.6" fontWeight="600">
+        <text x="350" y="42" fontSize="10" fill="var(--accent-text)" letterSpacing="1.4" fontWeight="600">
           SLUICE-SETTLEMENT CONTRACT
         </text>
-        <text x="326" y="66" fontSize="15" fill="var(--ink)" fontWeight="500">
+        <text x="350" y="68" fontSize="15" fill="var(--ink)" fontWeight="500">
           1-Tx Atomic fill_exit()
         </text>
-        <text x="326" y="88" fontSize="12" fill="var(--ink-secondary)">
+        <text x="350" y="90" fontSize="11.5" fill="var(--ink-secondary)">
           Pulls max_quote_amount · Refunds surplus
         </text>
-        <text x="326" y="108" fontSize="11" fill="var(--ink-dim)" className="font-mono">
+        <text x="350" y="110" fontSize="11" fill="var(--ink-dim)" className="font-mono">
           Layer 1: inline actual &gt;= recorded
         </text>
 
         {/* Right Node: Taker / LP */}
         <rect
-          x="668"
+          x="712"
           y="24"
-          width="196"
-          height="92"
+          width="236"
+          height="96"
           rx="10"
           fill="var(--canvas)"
           stroke="var(--line-strong)"
           strokeWidth="1.2"
         />
-        <text x="686" y="50" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.6" fontWeight="500">
+        <text x="728" y="48" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.4" fontWeight="500">
           LIQUIDITY TAKER (LP)
         </text>
-        <text x="686" y="74" fontSize="15" fill="var(--ink)" fontWeight="500">
+        <text x="728" y="74" fontSize="15" fill="var(--ink)" fontWeight="500">
           Direct USDC ↔ RWA
         </text>
-        <text x="686" y="96" fontSize="12" fill="var(--ink-secondary)">
+        <text x="728" y="98" fontSize="11.5" fill="var(--ink-secondary)">
           Receives mockUSDY · Zero AMM impact
         </text>
 
         {/* Arrows Top Row */}
-        <line x1="212" y1="54" x2="300" y2="54" stroke="var(--ink)" strokeWidth="1.5" />
-        <polygon points="304,54 296,49 296,59" fill="var(--ink)" />
-        <text x="258" y="46" textAnchor="middle" fontSize="10" fill="var(--ink-secondary)" className="font-mono">
+        <line x1="248" y1="54" x2="326" y2="54" stroke="var(--ink)" strokeWidth="1.5" />
+        <polygon points="330,54 322,49 322,59" fill="var(--ink)" />
+        <text x="290" y="46" textAnchor="middle" fontSize="10" fill="var(--ink-secondary)" className="font-mono">
           mockUSDY
         </text>
 
-        <line x1="306" y1="88" x2="218" y2="88" stroke="var(--status-active)" strokeWidth="1.5" />
-        <polygon points="214,88 222,83 222,93" fill="var(--status-active)" />
-        <text x="258" y="104" textAnchor="middle" fontSize="10" fill="var(--status-active)" className="font-mono">
+        <line x1="332" y1="90" x2="254" y2="90" stroke="var(--status-active)" strokeWidth="1.5" />
+        <polygon points="250,90 258,85 258,95" fill="var(--status-active)" />
+        <text x="290" y="106" textAnchor="middle" fontSize="10" fill="var(--status-active)" className="font-mono">
           exact USDC
         </text>
 
-        <line x1="668" y1="54" x2="580" y2="54" stroke="var(--status-active)" strokeWidth="1.5" />
-        <polygon points="576,54 584,49 584,59" fill="var(--status-active)" />
-        <text x="622" y="46" textAnchor="middle" fontSize="10" fill="var(--status-active)" className="font-mono">
+        <line x1="712" y1="54" x2="634" y2="54" stroke="var(--status-active)" strokeWidth="1.5" />
+        <polygon points="630,54 638,49 638,59" fill="var(--status-active)" />
+        <text x="670" y="46" textAnchor="middle" fontSize="10" fill="var(--status-active)" className="font-mono">
           max USDC
         </text>
 
-        <line x1="574" y1="88" x2="662" y2="88" stroke="var(--accent)" strokeWidth="1.5" />
-        <polygon points="666,88 658,83 658,93" fill="var(--accent)" />
-        <text x="622" y="104" textAnchor="middle" fontSize="10" fill="var(--accent-text)" className="font-mono">
+        <line x1="628" y1="90" x2="706" y2="90" stroke="var(--accent)" strokeWidth="1.5" />
+        <polygon points="710,90 702,85 702,95" fill="var(--accent)" />
+        <text x="670" y="106" textAnchor="middle" fontSize="10" fill="var(--accent-text)" className="font-mono">
           RWA + refund
         </text>
 
         {/* Bottom Left: Dual Oracle */}
         <rect
-          x="16"
-          y="158"
-          width="396"
-          height="76"
+          x="12"
+          y="166"
+          width="448"
+          height="82"
           rx="10"
           fill="var(--surface-subtle)"
           stroke="var(--line)"
           strokeWidth="1.2"
         />
-        <text x="34" y="182" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.6" fontWeight="500">
+        <text x="28" y="190" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.4" fontWeight="500">
           DUAL-ORACLE PRICE ADAPTER
         </text>
-        <text x="34" y="204" fontSize="14" fill="var(--ink)" fontWeight="500">
+        <text x="28" y="214" fontSize="14" fill="var(--ink)" fontWeight="500">
           Reflector SEP-40 (14dp) + Chainlink Proxy (18dp) → 7dp
         </text>
-        <text x="34" y="222" fontSize="11.5" fill="var(--ink-secondary)">
+        <text x="28" y="234" fontSize="11.5" fill="var(--ink-secondary)">
           Halts quotes if staleness &gt; 90,000s or cross-oracle spread &gt; 150 bps
         </text>
 
         {/* Bottom Right: Layer 2 Circuit Breaker */}
         <rect
-          x="468"
-          y="158"
-          width="396"
-          height="76"
+          x="500"
+          y="166"
+          width="448"
+          height="82"
           rx="10"
           fill="var(--status-frozen-bg)"
           stroke="var(--status-frozen-border)"
           strokeWidth="1.2"
         />
-        <text x="486" y="182" fontSize="10" fill="var(--status-frozen)" letterSpacing="1.6" fontWeight="600">
+        <text x="516" y="190" fontSize="10" fill="var(--status-frozen)" letterSpacing="1.4" fontWeight="600">
           LAYER 2 · SAC CLAWBACK CIRCUIT BREAKER
         </text>
-        <text x="486" y="204" fontSize="14" fill="var(--ink)" fontWeight="500">
+        <text x="516" y="214" fontSize="14" fill="var(--ink)" fontWeight="500">
           Permissionless reconcile_and_trip() &amp; Solvency Gate
         </text>
-        <text x="486" y="222" fontSize="11.5" fill="var(--ink-secondary)">
-          Freezes on L1 issuer clawback deficit; resume blocked until actual &gt;= recorded
+        <text x="516" y="234" fontSize="11.5" fill="var(--ink-secondary)">
+          Freezes on L1 clawback deficit; resume requires actual &gt;= recorded
         </text>
 
         {/* Vertical connector lines */}
-        <line x1="360" y1="126" x2="360" y2="158" stroke="var(--line-strong)" strokeDasharray="3 3" strokeWidth="1.2" />
-        <line x1="520" y1="126" x2="520" y2="158" stroke="var(--status-frozen)" strokeDasharray="3 3" strokeWidth="1.2" />
+        <line x1="396" y1="128" x2="396" y2="166" stroke="var(--line-strong)" strokeDasharray="3 3" strokeWidth="1.2" />
+        <line x1="564" y1="128" x2="564" y2="166" stroke="var(--status-frozen)" strokeDasharray="3 3" strokeWidth="1.2" />
       </svg>
+
+      {/* Mobile Stacked Architectural Flow (390px legible fallback) */}
+      <div className="sm:hidden space-y-3">
+        <div
+          className="rounded-[10px] p-3.5"
+          style={{
+            backgroundColor: "var(--canvas)",
+            border: "1px solid var(--line-strong)",
+          }}
+        >
+          <p className="sluice-eyebrow">RWA Holder (Seller)</p>
+          <p className="mt-1 text-[14px] font-medium" style={{ color: "var(--ink)" }}>
+            open_exit()
+          </p>
+          <p className="tabular-nums mt-0.5 text-[12px]" style={{ color: "var(--ink-secondary)" }}>
+            Escrows mockUSDY · 9950→9200 bps · Receives exact USDC
+          </p>
+        </div>
+
+        <div
+          className="rounded-[10px] p-3.5"
+          style={{
+            backgroundColor: "var(--canvas)",
+            border: "1.5px solid var(--accent)",
+          }}
+        >
+          <p className="sluice-eyebrow" style={{ color: "var(--accent-text)" }}>
+            Sluice-Settlement Contract
+          </p>
+          <p className="mt-1 text-[14px] font-medium" style={{ color: "var(--ink)" }}>
+            1-Tx Atomic fill_exit()
+          </p>
+          <p className="mt-0.5 text-[12px]" style={{ color: "var(--ink-secondary)" }}>
+            Pulls max_quote_amount, forwards exact USDC, refunds surplus
+          </p>
+          <p className="mt-1 font-mono text-[11px]" style={{ color: "var(--ink-dim)" }}>
+            Layer 1: inline actual &gt;= recorded
+          </p>
+        </div>
+
+        <div
+          className="rounded-[10px] p-3.5"
+          style={{
+            backgroundColor: "var(--canvas)",
+            border: "1px solid var(--line-strong)",
+          }}
+        >
+          <p className="sluice-eyebrow">Liquidity Taker (LP)</p>
+          <p className="mt-1 text-[14px] font-medium" style={{ color: "var(--ink)" }}>
+            Direct USDC ↔ RWA
+          </p>
+          <p className="mt-0.5 text-[12px]" style={{ color: "var(--ink-secondary)" }}>
+            Sends max USDC · Receives mockUSDY + surplus refund
+          </p>
+        </div>
+
+        <div
+          className="rounded-[10px] p-3.5"
+          style={{
+            backgroundColor: "var(--surface-subtle)",
+            border: "1px solid var(--line)",
+          }}
+        >
+          <p className="sluice-eyebrow">Dual-Oracle Price Adapter</p>
+          <p className="mt-1 text-[13px] font-medium" style={{ color: "var(--ink)" }}>
+            Reflector (14dp) + Chainlink (18dp) → 7dp
+          </p>
+          <p className="tabular-nums mt-0.5 text-[12px]" style={{ color: "var(--ink-secondary)" }}>
+            Halts if staleness &gt; 90,000s or spread &gt; 150 bps
+          </p>
+        </div>
+
+        <div
+          className="rounded-[10px] p-3.5"
+          style={{
+            backgroundColor: "var(--status-frozen-bg)",
+            border: "1px solid var(--status-frozen-border)",
+          }}
+        >
+          <p className="sluice-eyebrow" style={{ color: "var(--status-frozen)" }}>
+            Layer 2 · SAC Clawback Circuit Breaker
+          </p>
+          <p className="mt-1 text-[13px] font-medium" style={{ color: "var(--ink)" }}>
+            Permissionless reconcile_and_trip() &amp; Solvency Gate
+          </p>
+          <p className="mt-0.5 text-[12px]" style={{ color: "var(--ink-secondary)" }}>
+            Freezes on L1 clawback deficit; resume requires actual &gt;= recorded
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
