@@ -1,0 +1,43 @@
+{
+  "network": "testnet",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "deployedAt": "2026-12-21T07:49:52Z",
+  "accounts": {
+    "admin": "GDRBKXV3Q5EFRBZ4W56O56UPGNPLOEFZTPZ22NHT27GL4PMV3QOWUMJZ",
+    "issuer": "GBDOZO7V2WN7UPKL67OX2XQAMH2ZPND2C3FMMO7KNT7LHUE5CIN3RHWG",
+    "holder": "GDDRXFPZ5LDQ27Y2MFZFPHBONW7RRBSMHD6VFV76ET4WJEVB7M7U5WXF",
+    "lp": "GCAKM4KHMCZGUN37MJGYRA3Y4RJI4YGUZPVOMK3E3WS7TZWPLWCMZC6R"
+  },
+  "contracts": {
+    "priceAdapter": "CAN5HGSP4IDZYSCC7IWPP4ERZMWQETISNJB7BVQOBVEZQWOAK3WUV62F",
+    "sluiceSettlement": "CAKYUOXK5FEBEWSDYMZ6CE46KHRJZLBMSAZNYLQVEPNEIP3REJKTWJTQ",
+    "mockUsdySac": "CD4BISUCZEOT57P5QIJDXD754CAUVZ33XNVH6OMGFXUCR7VKOHKF4OZC",
+    "usdcSac": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "reflectorOracle": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+    "chainlinkProxy": "CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4"
+  },
+  "feeds": {
+    "reflectorAsset": "USDC",
+    "chainlinkUsdcDataId": "0x01a80ff216000332000000000000000000000000000000000000000000000000"
+  },
+  "deployTxHashes": {
+    "priceAdapter": "e01728db9b88d3253b43a755214e640b73c6dceab921ff6b93668aff9b49594b",
+    "sluiceSettlement": "67c17d64523d3c77da3dc8ff26ffbfca1ebfbb137c206164b258455337330b92"
+  },
+  "e2eVerification": {
+    "verifiedAt": "2026-12-21T07:50:59.192Z",
+    "order1Id": 1,
+    "order2Id": 2,
+    "txHashes": {
+      "openExit1": "6e8f85d61a9cf9055c9ee204d6fe0a34a669571c38f61362627e478015785466",
+      "fillExit1": "9454237094dd0b6a4dd77d2bc792c6f62af501c4d1b6180b6c37577f5a9f0436",
+      "openExit2": "d84da5414a76d0df7ee783edc3be268a41ad5db18f4325e50466e857d86f97b6",
+      "sacClawback": "ebe14de86419ad213b7169f0624d19e7e167e4efb7a95091a5d9cccc56bb7360",
+      "reconcileAndTrip": "59a8d393093bb00237aa099c2be8aa9960cc126035d32be43d3459fa214f4998",
+      "replenishDeficit": "15451a555686f6bc14664db029b2cd37ed268c4bc212436d82f91ab4e84f7f58",
+      "resumeAfterReconciliation": "ba4255029e4a07815b2bf385ae2780deaec44ac37a400f12d13238842e6c6b6a"
+    },
+    "redControlFrozenRejected": true
+  }
+}
