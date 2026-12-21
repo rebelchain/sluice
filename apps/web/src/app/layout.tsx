@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
+import { WalletProvider } from "@/components/WalletProvider";
 
 const interTight = Inter_Tight({
   subsets: ["latin"],
@@ -35,8 +36,10 @@ export default function RootLayout({
       className={`${interTight.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen">
-        <Navbar />
-        <main className="pt-[88px] pb-16">{children}</main>
+        <WalletProvider>
+          <Navbar />
+          <main className="pt-[88px] pb-16">{children}</main>
+        </WalletProvider>
       </body>
     </html>
   );
