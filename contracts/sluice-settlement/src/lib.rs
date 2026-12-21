@@ -438,12 +438,23 @@ impl SluiceSettlement {
             return Err(SettlementError::SlippageExceeded);
         }
 
-        // 1-tx atomic direct settlement: USDC taker -> seller, mockUSDY contract -> taker
+        // 1-tx atomic settlement immune to ledger-close timestamp jitter:
+        // Pull deterministic max_quote_amount from taker (matches signed Soroban auth tree),
+        // forward exact decayed quote_amount to seller, and refund any surplus back to taker.
+        // Net USDC balance retained by contract is strictly 0.
+        let self_addr = env.current_contract_address();
         let quote_client = token::Client::new(&env, &config.quote_token);
-        quote_client.transfer(&taker, &order.seller, &quote.quote_amount);
+        quote_client.transfer(&taker, &self_addr, &max_quote_amount);
+        quote_client.transfer(&self_addr, &order.seller, &quote.quote_amount);
+        let refund = max_quote_amount
+            .checked_sub(quote.quote_amount)
+            .ok_or(SettlementError::Overflow)?;
+        if refund > 0 {
+            quote_client.transfer(&self_addr, &taker, &refund);
+        }
 
         let rwa_client = token::Client::new(&env, &config.rwa_token);
-        rwa_client.transfer(&env.current_contract_address(), &taker, &order.rwa_amount);
+        rwa_client.transfer(&self_addr, &taker, &order.rwa_amount);
 
         let recorded = get_recorded_balance(&env);
         let new_recorded = recorded
