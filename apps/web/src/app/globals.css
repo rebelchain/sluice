@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+:root {
+  /* Core architectural surfaces & ink (Light-Only Warm Limestone) */
+  --canvas: #EDE3D8;
+  --surface: #F4EDE4;
+  --surface-subtle: #D6E0E5;
+  --surface-scrim: rgba(237, 227, 216, 0.9);
+
+  /* Floating dark pill navigation anchor */
+  --nav-bg: rgba(30, 25, 21, 0.94);
+  --nav-chip-bg: rgba(21, 18, 15, 0.86);
+  --nav-ink: #F2EEE8;
+  --nav-ink-muted: #C9C0B6;
+  --nav-cta-bg: #F2EEE8;
+  --nav-cta-ink: #2A211B;
+
+  /* Architectural 1px hairlines */
+  --line: rgba(42, 33, 27, 0.14);
+  --line-strong: rgba(42, 33, 27, 0.24);
+  --line-subtle: rgba(42, 33, 27, 0.08);
+
+  /* Ink hierarchy (WCAG AA+ verified) */
+  --ink: #2A211B;
+  --ink-secondary: #5B5046;
+  --ink-dim: #63574C;
+
+  /* Actions & Terracotta accent */
+  --action-bg: #2A211B;
+  --action-ink: #EDE3D8;
+  --accent: #A86240;
+  --accent-text: #8C4A2B;
+  --accent-ink: #F2EEE8;
+
+  /* Semantic protocol status tokens (color + icon + text) */
+  --status-active: #1F5E3B;
+  --status-active-bg: #DFEBE3;
+  --status-active-border: rgba(31, 94, 59, 0.28);
+
+  --status-auction-bg: #F2E2D8;
+  --status-auction-border: rgba(140, 74, 43, 0.3);
+
+  --status-degraded: #854D0E;
+  --status-degraded-bg: #F4E7CE;
+  --status-degraded-border: rgba(133, 77, 14, 0.32);
+
+  --status-frozen: #9E2A2B;
+  --status-frozen-bg: #F2DADA;
+  --status-frozen-border: rgba(158, 42, 43, 0.36);
+
+  /* Elevation */
+  --shadow-deep: 0 20px 56px rgba(42, 33, 27, 0.12);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sluice-container {
+  max-width: 1240px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: clamp(20px, 5vw, 64px);
+  padding-right: clamp(20px, 5vw, 64px);
+}
+
+.sluice-eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+.sluice-tick {
+  display: inline-block;
+  width: 22px;
+  height: 1px;
+  background-color: var(--accent);
+  vertical-align: middle;
+}
+
+.sluice-btn {
+  transition: opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 100ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sluice-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Signature Moment 1: Directional clip-path wipe (260ms) */
+@keyframes sluiceClipWipe {
+  from {
+    clip-path: inset(0 0 0 100%);
+    opacity: 0.6;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+.sluice-wipe {
+  animation: sluiceClipWipe 260ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+/* Signature Moment 2: 2px terracotta progress bar (240ms) */
+.sluice-progress-fill {
+  transition: width 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sluice-wipe {
+    animation: none;
+    transition: opacity 120ms ease-out;
+  }
+  .sluice-btn,
+  .sluice-progress-fill {
+    transition-duration: 0ms;
+  }
+  .sluice-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

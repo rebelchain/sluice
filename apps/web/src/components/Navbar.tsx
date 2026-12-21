@@ -1,0 +1,166 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Menu, X, Wallet } from "lucide-react";
+
+const NAV_LINKS = [
+  { href: "/", label: "Overview", testId: "nav-link-home" },
+  { href: "/app", label: "Exit Desk", testId: "nav-link-app" },
+  { href: "/judge", label: "Judge Tour", testId: "nav-link-judge" },
+  { href: "/stats", label: "Reserves", testId: "nav-link-stats" },
+] as const;
+
+export function Navbar() {
+  const pathname = usePathname();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  return (
+    <header className="fixed top-4 left-0 right-0 z-50 px-4 sm:px-6 pointer-events-none">
+      <nav
+        data-testid="nav-pill"
+        aria-label="Primary navigation"
+        className="pointer-events-auto mx-auto flex max-w-[960px] items-center justify-between gap-3 rounded-full px-4 py-2 sm:px-5"
+        style={{
+          backgroundColor: "var(--nav-bg)",
+          boxShadow: "var(--shadow-deep)",
+          border: "1px solid var(--line-strong)",
+        }}
+      >
+        {/* Left: Brand + persistent network badge */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Link
+            href="/"
+            className="flex items-center gap-2 text-[15px] font-medium tracking-[-0.02em] whitespace-nowrap"
+            style={{ color: "var(--nav-ink)" }}
+          >
+            <span
+              className="inline-block h-2.5 w-2.5 rounded-[3px]"
+              style={{ backgroundColor: "var(--accent)" }}
+              aria-hidden="true"
+            />
+            <span>Sluice</span>
+          </Link>
+          <span
+            className="tabular-nums rounded-full px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.12em] uppercase whitespace-nowrap"
+            style={{
+              backgroundColor: "var(--nav-chip-bg)",
+              color: "var(--nav-ink-muted)",
+              border: "1px solid rgba(242, 238, 232, 0.14)",
+            }}
+          >
+            TESTNET · P30
+          </span>
+        </div>
+
+        {/* Center: Desktop route links */}
+        <div className="hidden md:flex items-center gap-1">
+          {NAV_LINKS.map((item) => {
+            const active =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                data-testid={item.testId}
+                className="sluice-btn rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap"
+                style={{
+                  color: active ? "var(--nav-ink)" : "var(--nav-ink-muted)",
+                  backgroundColor: active ? "rgba(242, 238, 232, 0.1)" : "transparent",
+                }}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+
+        {/* Right: Single solid pill CTA (stub/disabled until Turn 2 Stellar Wallets Kit) */}
+        <div className="hidden md:flex items-center shrink-0">
+          <button
+            type="button"
+            disabled
+            data-testid="nav-wallet-btn"
+            title="Stellar Wallets Kit signing will be enabled in Turn 2"
+            className="sluice-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap opacity-75 cursor-not-allowed"
+            style={{
+              backgroundColor: "var(--nav-cta-bg)",
+              color: "var(--nav-cta-ink)",
+            }}
+          >
+            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Connect Wallet</span>
+          </button>
+        </div>
+
+        {/* Mobile menu toggle (>= 44x44px touch target) */}
+        <button
+          type="button"
+          onClick={() => setDrawerOpen((prev) => !prev)}
+          aria-expanded={drawerOpen}
+          aria-label={drawerOpen ? "Close navigation menu" : "Open navigation menu"}
+          className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-full"
+          style={{ color: "var(--nav-ink)" }}
+        >
+          {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </nav>
+
+      {/* Mobile drawer */}
+      {drawerOpen && (
+        <div
+          className="pointer-events-auto mx-auto mt-2 max-w-[960px] rounded-[14px] p-3 md:hidden"
+          style={{
+            backgroundColor: "var(--nav-bg)",
+            boxShadow: "var(--shadow-deep)",
+            border: "1px solid var(--line-strong)",
+          }}
+        >
+          <div className="flex flex-col gap-1">
+            {NAV_LINKS.map((item) => {
+              const active =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex min-h-[44px] items-center justify-between rounded-[10px] px-3.5 text-[14px] font-medium"
+                  style={{
+                    color: active ? "var(--nav-ink)" : "var(--nav-ink-muted)",
+                    backgroundColor: active ? "rgba(242, 238, 232, 0.1)" : "transparent",
+                  }}
+                >
+                  <span>{item.label}</span>
+                  {active && (
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: "var(--accent)" }}
+                    />
+                  )}
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              disabled
+              className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-[13px] font-medium opacity-75 cursor-not-allowed"
+              style={{
+                backgroundColor: "var(--nav-cta-bg)",
+                color: "var(--nav-cta-ink)",
+              }}
+            >
+              <Wallet className="h-4 w-4" aria-hidden="true" />
+              <span>Connect Wallet (Next Step)</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
