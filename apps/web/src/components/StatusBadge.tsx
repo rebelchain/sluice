@@ -72,7 +72,7 @@ export function StatusBadge({ variant, label }: StatusBadgeProps) {
   const Icon = cfg.Icon;
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium leading-none whitespace-nowrap"
+      className="tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium leading-none whitespace-nowrap"
       style={{
         color: cfg.color,
         backgroundColor: cfg.bg,

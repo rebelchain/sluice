@@ -265,7 +265,7 @@ export default async function HomePage() {
             >
               {snapshot.protocolState.status}
             </p>
-            <p className="mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
+            <p className="tabular-nums mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
               Deficit: {formatStroops(snapshot.protocolState.deficit, 4)} mockUSDY
             </p>
           </div>

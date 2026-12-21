@@ -328,7 +328,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
             type="button"
             onClick={() => void handleRefreshState()}
             disabled={refreshing || isBusy}
-            className="sluice-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
+            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
             style={{
               backgroundColor: "var(--surface)",
               color: "var(--ink)",
@@ -460,7 +460,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                       e.stopPropagation();
                       void handleRunStage(stage);
                     }}
-                    className="sluice-btn inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full px-4 text-[13px] font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="sluice-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-[13px] font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                     style={{
                       backgroundColor: "var(--action-bg)",
                       color: "var(--action-ink)",

@@ -180,7 +180,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
           </div>
           <Link
             href="/judge"
-            className="sluice-btn inline-flex min-h-[38px] items-center rounded-full px-4 text-[12px] font-medium"
+            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center rounded-full px-4 text-[12px] font-medium"
             style={{
               backgroundColor: "var(--action-bg)",
               color: "var(--action-ink)",
@@ -214,7 +214,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
             type="button"
             onClick={() => void handleRefresh()}
             disabled={refreshing}
-            className="sluice-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
+            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
             style={{
               backgroundColor: "var(--action-bg)",
               color: "var(--action-ink)",
@@ -255,7 +255,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
             type="button"
             onClick={() => void handleRefresh()}
             disabled={refreshing}
-            className="sluice-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
+            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
             style={{
               backgroundColor: "var(--surface)",
               color: "var(--ink)",
@@ -297,7 +297,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
             data-testid="stats-reconcile-btn"
             onClick={() => void handleReconcile()}
             disabled={reconcileBusy}
-            className="sluice-btn inline-flex min-h-[38px] items-center gap-2 rounded-full px-4 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-65"
+            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-2 rounded-full px-4 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-65"
             style={{
               backgroundColor: "var(--action-bg)",
               color: "var(--action-ink)",
@@ -506,7 +506,77 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile stacked contract cards (< md) */}
+        <div className="md:hidden divide-y" style={{ borderColor: "var(--line-subtle)" }}>
+          {CONTRACT_REGISTRY.map((entry) => {
+            const isCopied = copiedId === entry.id;
+            return (
+              <div
+                key={`mobile-${entry.name}`}
+                className="p-4 space-y-2.5"
+                style={{ borderBottom: "1px solid var(--line-subtle)" }}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-[14px] font-medium" style={{ color: "var(--ink)" }}>
+                      {entry.name}
+                    </p>
+                    <p className="mt-0.5 text-[12.5px] leading-[1.45]" style={{ color: "var(--ink-secondary)" }}>
+                      {entry.role}
+                    </p>
+                  </div>
+                </div>
+                <p
+                  className="font-mono text-[12px] rounded-[6px] px-2.5 py-1.5 inline-block"
+                  style={{
+                    backgroundColor: "var(--canvas)",
+                    color: "var(--ink)",
+                    border: "1px solid var(--line)",
+                  }}
+                >
+                  {truncateAddress(entry.id, 10, 10)}
+                </p>
+                <div className="grid grid-cols-2 gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopy(entry.id)}
+                    aria-label={`Copy ${entry.name} contract ID`}
+                    className="sluice-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium cursor-pointer"
+                    style={{
+                      backgroundColor: "var(--canvas)",
+                      color: isCopied ? "var(--status-active)" : "var(--ink)",
+                      border: "1px solid var(--line-strong)",
+                    }}
+                  >
+                    {isCopied ? (
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{isCopied ? "Copied" : "Copy ID"}</span>
+                  </button>
+                  <a
+                    href={`${EXPLORER_BASE}/contract/${entry.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="sluice-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium"
+                    style={{
+                      backgroundColor: "var(--canvas)",
+                      color: "var(--ink-secondary)",
+                      border: "1px solid var(--line)",
+                    }}
+                  >
+                    <span>Explorer</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Desktop & Tablet table (>= md) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr

@@ -261,7 +261,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="sluice-btn inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
+            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
             style={{
               backgroundColor: "var(--action-bg)",
               color: "var(--action-ink)",
@@ -308,7 +308,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="sluice-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
+            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
             style={{
               backgroundColor: "var(--surface)",
               color: "var(--ink)",
@@ -749,7 +749,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                   <div>
                     <p className="sluice-eyebrow">Exit Parameter Preview</p>
                     <h2
-                      className="mt-1 text-[clamp(1.25rem,1.9vw,1.75rem)] font-medium leading-[1.12] tracking-[-0.02em]"
+                      className="tabular-nums mt-1 text-[clamp(1.25rem,1.9vw,1.75rem)] font-medium leading-[1.12] tracking-[-0.02em]"
                       style={{ color: "var(--ink)" }}
                     >
                       {previewRwaInput || "0"} mockUSDY &rarr; USDC
@@ -824,7 +824,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                       </span>
                     </div>
                     <h2
-                      className="mt-1.5 text-[clamp(1.375rem,2vw,1.75rem)] font-medium leading-[1.12] tracking-[-0.02em]"
+                      className="tabular-nums mt-1.5 text-[clamp(1.375rem,2vw,1.75rem)] font-medium leading-[1.12] tracking-[-0.02em]"
                       style={{ color: "var(--ink)" }}
                     >
                       {formatStroops(selectedOrder.rwaAmount, 4)} mockUSDY

@@ -35,7 +35,7 @@ export function Navbar() {
         <div className="flex items-center gap-2.5 shrink-0">
           <Link
             href="/"
-            className="flex items-center gap-2 text-[15px] font-medium tracking-[-0.02em] whitespace-nowrap"
+            className="flex min-h-[44px] md:min-h-0 items-center gap-2 text-[15px] font-medium tracking-[-0.02em] whitespace-nowrap"
             style={{ color: "var(--nav-ink)" }}
           >
             <span
