@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Menu, X, Wallet } from "lucide-react";
+import { LogOut, Menu, Wallet, X } from "lucide-react";
+import { useWallet } from "./WalletProvider";
+import { truncateAddress } from "@/lib/format";
 
 const NAV_LINKS = [
   { href: "/", label: "Overview", testId: "nav-link-home" },
@@ -15,13 +17,14 @@ const NAV_LINKS = [
 export function Navbar() {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { address, connecting, connect, disconnect } = useWallet();
 
   return (
     <header className="fixed top-4 left-0 right-0 z-50 px-4 sm:px-6 pointer-events-none">
       <nav
         data-testid="nav-pill"
         aria-label="Primary navigation"
-        className="pointer-events-auto mx-auto flex max-w-[960px] items-center justify-between gap-3 rounded-full px-4 py-2 sm:px-5"
+        className="pointer-events-auto mx-auto flex max-w-[980px] items-center justify-between gap-3 rounded-full px-4 py-2 sm:px-5"
         style={{
           backgroundColor: "var(--nav-bg)",
           boxShadow: "var(--shadow-deep)",
@@ -78,22 +81,55 @@ export function Navbar() {
           })}
         </div>
 
-        {/* Right: Single solid pill CTA (stub/disabled until Turn 2 Stellar Wallets Kit) */}
-        <div className="hidden md:flex items-center shrink-0">
-          <button
-            type="button"
-            disabled
-            data-testid="nav-wallet-btn"
-            title="Stellar Wallets Kit signing will be enabled in Turn 2"
-            className="sluice-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap opacity-75 cursor-not-allowed"
-            style={{
-              backgroundColor: "var(--nav-cta-bg)",
-              color: "var(--nav-cta-ink)",
-            }}
-          >
-            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Connect Wallet</span>
-          </button>
+        {/* Right: Single solid pill CTA (Stellar Wallets Kit) */}
+        <div className="hidden md:flex items-center gap-1.5 shrink-0">
+          {address ? (
+            <>
+              <span
+                data-testid="nav-wallet-btn"
+                className="tabular-nums inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[12px] font-medium whitespace-nowrap"
+                style={{
+                  backgroundColor: "var(--nav-cta-bg)",
+                  color: "var(--nav-cta-ink)",
+                }}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: "var(--status-active)" }}
+                  aria-hidden="true"
+                />
+                {truncateAddress(address, 5, 4)}
+              </span>
+              <button
+                type="button"
+                onClick={() => void disconnect()}
+                aria-label="Disconnect wallet"
+                title="Disconnect wallet"
+                className="sluice-btn inline-flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
+                style={{
+                  backgroundColor: "rgba(242, 238, 232, 0.12)",
+                  color: "var(--nav-ink)",
+                }}
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void connect()}
+              disabled={connecting}
+              data-testid="nav-wallet-btn"
+              className="sluice-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap cursor-pointer disabled:opacity-65"
+              style={{
+                backgroundColor: "var(--nav-cta-bg)",
+                color: "var(--nav-cta-ink)",
+              }}
+            >
+              <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{connecting ? "Connecting…" : "Connect Wallet"}</span>
+            </button>
+          )}
         </div>
 
         {/* Mobile menu toggle (>= 44x44px touch target) */}
@@ -102,7 +138,7 @@ export function Navbar() {
           onClick={() => setDrawerOpen((prev) => !prev)}
           aria-expanded={drawerOpen}
           aria-label={drawerOpen ? "Close navigation menu" : "Open navigation menu"}
-          className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-full"
+          className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
           style={{ color: "var(--nav-ink)" }}
         >
           {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -112,7 +148,7 @@ export function Navbar() {
       {/* Mobile drawer */}
       {drawerOpen && (
         <div
-          className="pointer-events-auto mx-auto mt-2 max-w-[960px] rounded-[14px] p-3 md:hidden"
+          className="pointer-events-auto mx-auto mt-2 max-w-[980px] rounded-[14px] p-3 md:hidden"
           style={{
             backgroundColor: "var(--nav-bg)",
             boxShadow: "var(--shadow-deep)",
@@ -146,18 +182,52 @@ export function Navbar() {
                 </Link>
               );
             })}
-            <button
-              type="button"
-              disabled
-              className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-[13px] font-medium opacity-75 cursor-not-allowed"
-              style={{
-                backgroundColor: "var(--nav-cta-bg)",
-                color: "var(--nav-cta-ink)",
-              }}
-            >
-              <Wallet className="h-4 w-4" aria-hidden="true" />
-              <span>Connect Wallet (Next Step)</span>
-            </button>
+
+            {address ? (
+              <div className="mt-2 flex items-center gap-2">
+                <span
+                  className="tabular-nums flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-4 font-mono text-[13px] font-medium"
+                  style={{
+                    backgroundColor: "var(--nav-cta-bg)",
+                    color: "var(--nav-cta-ink)",
+                  }}
+                >
+                  {truncateAddress(address, 6, 4)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void disconnect();
+                    setDrawerOpen(false);
+                  }}
+                  aria-label="Disconnect wallet"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
+                  style={{
+                    backgroundColor: "rgba(242, 238, 232, 0.14)",
+                    color: "var(--nav-ink)",
+                  }}
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  void connect();
+                }}
+                disabled={connecting}
+                className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-[13px] font-medium cursor-pointer disabled:opacity-65"
+                style={{
+                  backgroundColor: "var(--nav-cta-bg)",
+                  color: "var(--nav-cta-ink)",
+                }}
+              >
+                <Wallet className="h-4 w-4" aria-hidden="true" />
+                <span>{connecting ? "Connecting…" : "Connect Wallet"}</span>
+              </button>
+            )}
           </div>
         </div>
       )}

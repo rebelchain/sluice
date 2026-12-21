@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  CheckCircle2,
   ExternalLink,
-  Lock,
+  Loader2,
   OctagonAlert,
   RefreshCw,
   ShieldCheck,
+  Wallet,
 } from "lucide-react";
 import {
   DEPLOYMENT,
@@ -17,6 +19,13 @@ import {
   type ExitBoardSnapshot,
   type ExitOrderSnapshot,
 } from "@/lib/stellar";
+import {
+  submitFillExit,
+  submitOpenExit,
+  type TxLifecycleStage,
+  type TxSubmissionReceipt,
+} from "@/lib/stellar-tx";
+import { useWallet } from "./WalletProvider";
 import {
   formatBpsAsPercent,
   formatDiscountFromPar,
@@ -40,7 +49,17 @@ const DURATION_PRESETS = [
   { label: "12h", seconds: 43200 },
 ] as const;
 
+const STAGE_LABELS: Record<TxLifecycleStage, string> = {
+  idle: "",
+  simulating: "Simulating on Soroban Testnet…",
+  awaiting_signature: "Awaiting wallet signature…",
+  submitting: "Submitting to Stellar Testnet…",
+  confirmed: "Confirmed on ledger",
+  error: "Transaction failed",
+};
+
 export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
+  const { address, connect, signTransaction } = useWallet();
   const [snapshot, setSnapshot] = useState<ExitBoardSnapshot>(initialSnapshot);
   const [nowSecs, setNowSecs] = useState<number>(initialSnapshot.fetchedAt);
   const [refreshing, setRefreshing] = useState(false);
@@ -51,9 +70,15 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
     return firstOpen?.orderId ?? initialSnapshot.orders[0]?.orderId ?? null;
   });
 
-  // Preview form state for "Open Exit" tab (read-only preview until Turn 2 wallet signing)
-  const [previewRwaInput, setPreviewRwaInput] = useState("25.00");
+  // Form state for "Open Exit" tab
+  const [previewRwaInput, setPreviewRwaInput] = useState("10.00");
   const [previewDurationSecs, setPreviewDurationSecs] = useState<number>(3600);
+
+  // Live transaction signing state
+  const [txAction, setTxAction] = useState<"open" | "fill" | null>(null);
+  const [txStage, setTxStage] = useState<TxLifecycleStage>("idle");
+  const [txError, setTxError] = useState<string | null>(null);
+  const [txReceipt, setTxReceipt] = useState<TxSubmissionReceipt | null>(null);
 
   // Live 1-second clock for Dutch Auction decay & feed age
   useEffect(() => {
@@ -123,6 +148,65 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
   const reservesMatch =
     BigInt(snapshot.protocolState.actualRwaBalance) >=
     BigInt(snapshot.protocolState.recordedRwaBalance);
+  const txBusy =
+    txStage === "simulating" ||
+    txStage === "awaiting_signature" ||
+    txStage === "submitting";
+
+  const handleOpenExit = useCallback(async () => {
+    setTxError(null);
+    setTxReceipt(null);
+    if (BigInt(previewQuote.stroops) <= 0n) {
+      setTxError("Enter a mockUSDY amount greater than 0.");
+      setTxStage("error");
+      return;
+    }
+
+    const activeAddress = address ?? (await connect());
+    if (!activeAddress) return;
+
+    setTxAction("open");
+    try {
+      const receipt = await submitOpenExit({
+        seller: activeAddress,
+        rwaAmountStroops: previewQuote.stroops,
+        durationSecs: previewDurationSecs,
+        signTransaction,
+        onStage: setTxStage,
+      });
+      setTxReceipt(receipt);
+      await handleRefresh();
+      setMode("orders");
+    } catch (err) {
+      setTxStage("error");
+      setTxError(err instanceof Error ? err.message : "Failed to submit open_exit");
+    }
+  }, [address, connect, handleRefresh, previewDurationSecs, previewQuote.stroops, signTransaction]);
+
+  const handleFillExit = useCallback(async () => {
+    if (!selectedOrder || !selectedQuote) return;
+    setTxError(null);
+    setTxReceipt(null);
+
+    const activeAddress = address ?? (await connect());
+    if (!activeAddress) return;
+
+    setTxAction("fill");
+    try {
+      const receipt = await submitFillExit({
+        taker: activeAddress,
+        orderId: selectedOrder.orderId,
+        maxQuoteAmountStroops: selectedQuote.maxQuoteAmount,
+        signTransaction,
+        onStage: setTxStage,
+      });
+      setTxReceipt(receipt);
+      await handleRefresh();
+    } catch (err) {
+      setTxStage("error");
+      setTxError(err instanceof Error ? err.message : "Failed to submit fill_exit");
+    }
+  }, [address, connect, handleRefresh, selectedOrder, selectedQuote, signTransaction]);
 
   return (
     <div className="sluice-container space-y-6">
@@ -287,7 +371,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                 color: mode === "open" ? "var(--action-ink)" : "var(--ink-secondary)",
               }}
             >
-              Open Exit (Preview)
+              Open Exit
             </button>
           </div>
 
@@ -474,10 +558,13 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
               </div>
             </div>
           ) : (
-            /* Open Exit Preview Form */
+            /* Open Exit Form */
             <form
               data-testid="app-open-exit-form"
-              onSubmit={(e) => e.preventDefault()}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleOpenExit();
+              }}
               className="rounded-[12px] p-5 space-y-4"
               style={{
                 backgroundColor: "var(--surface)",
@@ -493,8 +580,8 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                   Escrow mockUSDY for Dutch Auction
                 </h2>
                 <p className="mt-1 text-[13px]" style={{ color: "var(--ink-secondary)" }}>
-                  Configure size and decay window. Live wallet submission via Stellar Wallets Kit
-                  will be enabled in Turn 2.
+                  Escrows your mockUSDY into sluice-settlement and starts linear decay from 9950
+                  bps to 9200 bps.
                 </p>
               </div>
 
@@ -575,17 +662,68 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
               </div>
 
               <button
-                type="button"
-                disabled
-                className="sluice-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-5 text-[13px] font-medium opacity-75 cursor-not-allowed"
+                type="submit"
+                disabled={isFrozen || txBusy}
+                className="sluice-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-5 text-[13px] font-medium cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
                 style={{
                   backgroundColor: "var(--action-bg)",
                   color: "var(--action-ink)",
                 }}
               >
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Wallet Signing in Next Step</span>
+                {txBusy && txAction === "open" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Wallet className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>
+                  {isFrozen
+                    ? "Escrow Halted (Protocol Frozen)"
+                    : txBusy && txAction === "open"
+                      ? STAGE_LABELS[txStage]
+                      : address
+                        ? "Sign & Open Exit Order"
+                        : "Connect Wallet to Open Exit"}
+                </span>
               </button>
+
+              {txAction === "open" && txStage === "error" && txError && (
+                <p
+                  role="alert"
+                  className="rounded-[8px] px-3 py-2 text-[12px]"
+                  style={{
+                    backgroundColor: "var(--status-frozen-bg)",
+                    color: "var(--status-frozen)",
+                    border: "1px solid var(--status-frozen-border)",
+                  }}
+                >
+                  {txError}
+                </p>
+              )}
+
+              {txAction === "open" && txReceipt && (
+                <div
+                  className="rounded-[8px] px-3.5 py-2.5 text-[12px] flex items-center justify-between gap-2"
+                  style={{
+                    backgroundColor: "var(--status-active-bg)",
+                    color: "var(--status-active)",
+                    border: "1px solid var(--status-active-border)",
+                  }}
+                >
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    Exit opened ({truncateAddress(txReceipt.hash, 6, 5)})
+                  </span>
+                  <a
+                    href={txReceipt.explorerUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 underline underline-offset-2 font-medium"
+                  >
+                    <span>Explorer</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
             </form>
           )}
         </section>
@@ -840,27 +978,82 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                   </p>
                 </div>
 
-                {/* Pre-signature Action CTA (stubbed until Turn 2 wallet signing) */}
+                {/* Live 1-tx Fill Exit Action CTA */}
                 <div className="space-y-2.5">
                   <button
                     type="button"
-                    disabled
+                    onClick={() => void handleFillExit()}
+                    disabled={
+                      selectedOrder.status !== "Open" ||
+                      isFrozen ||
+                      snapshot.oracleHealth !== "Healthy" ||
+                      txBusy
+                    }
                     data-testid="app-fill-exit-btn"
-                    className="sluice-btn inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-6 text-[13px] font-medium opacity-75 cursor-not-allowed"
+                    className="sluice-btn inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-6 text-[13px] font-medium cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
                     style={{
                       backgroundColor: "var(--action-bg)",
                       color: "var(--action-ink)",
                     }}
                   >
-                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    {txBusy && txAction === "fill" ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Wallet className="h-4 w-4" aria-hidden="true" />
+                    )}
                     <span>
                       {selectedOrder.status !== "Open"
                         ? `Order #${selectedOrder.orderId} Already ${selectedOrder.status}`
                         : isFrozen
                           ? "Settlement Halted (Protocol Frozen)"
-                          : "Wallet Signing in Next Step"}
+                          : snapshot.oracleHealth !== "Healthy"
+                            ? "Quotes Paused (Oracle Degraded)"
+                            : txBusy && txAction === "fill"
+                              ? STAGE_LABELS[txStage]
+                              : address
+                                ? `Fill Order #${selectedOrder.orderId} (Max ${formatStroops(selectedQuote.maxQuoteAmount, 4)} USDC)`
+                                : "Connect Wallet to Fill Exit"}
                     </span>
                   </button>
+
+                  {txAction === "fill" && txStage === "error" && txError && (
+                    <p
+                      role="alert"
+                      className="rounded-[8px] px-3.5 py-2.5 text-[12px]"
+                      style={{
+                        backgroundColor: "var(--status-frozen-bg)",
+                        color: "var(--status-frozen)",
+                        border: "1px solid var(--status-frozen-border)",
+                      }}
+                    >
+                      {txError}
+                    </p>
+                  )}
+
+                  {txAction === "fill" && txReceipt && (
+                    <div
+                      className="rounded-[8px] px-3.5 py-2.5 text-[12px] flex flex-wrap items-center justify-between gap-2"
+                      style={{
+                        backgroundColor: "var(--status-active-bg)",
+                        color: "var(--status-active)",
+                        border: "1px solid var(--status-active-border)",
+                      }}
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        Atomic settlement confirmed ({truncateAddress(txReceipt.hash, 8, 6)})
+                      </span>
+                      <a
+                        href={txReceipt.explorerUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 underline underline-offset-2 font-medium"
+                      >
+                        <span>View on Stellar Expert</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    </div>
+                  )}
 
                   <div
                     className="flex flex-wrap items-center justify-between gap-2 pt-2 text-[12px]"
