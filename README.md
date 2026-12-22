@@ -21,6 +21,8 @@ Thin spot pools also create an oracle failure mode. As demonstrated by the `$10.
 
 Finally, regulated Stellar RWAs such as Ondo USDY (`$537.86M` market cap, `AUTH_REVOCABLE` and `AUTH_CLAWBACK_ENABLED`) allow the asset issuer to execute a Layer-1 SAC `clawback` directly out of a smart contract without calling any contract method. Standard DeFi vaults assume internal accounting matches real token balances, so they continue settling orders against missing reserves (`Actual Vault Balance < Owed to Sellers`).
 
+> **Primary Market Research & Evidence Pack:** Every market figure above—including the live Dec 17 Aquarius `-10.3%` (`-$11,862`) swap quote, Stellar Horizon Mainnet asset-flag audits (`revocable` / `clawback_enabled`), and Meridian 2026 redemption data—is backed by 9 live screenshots and 30 primary citations in our standalone evidence repository: **[rebelchain/sluice-research](https://github.com/rebelchain/sluice-research)**.
+
 ## The solution
 
 Sluice resolves each failure mode 1-to-1 using two Protocol 30 smart contracts (`price-adapter` and `sluice-settlement`):
