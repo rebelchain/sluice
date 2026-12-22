@@ -29,13 +29,12 @@ SETTLEMENT_WASM="$WASM_DIR/sluice_settlement.wasm"
 WASM_VERIFIED=false
 if [[ -f "$PRICE_WASM" && -f "$SETTLEMENT_WASM" ]]; then
   WASM_VERIFIED=true
-elif command -v rustup >/dev/null 2>&1 && rustup target list --installed | grep -qx "wasm32v1-none"; then
-  echo "WASM artifacts absent on fresh clone; building wasm32v1-none release targets..."
-  cargo build --release --target wasm32v1-none --workspace
+elif command -v stellar >/dev/null 2>&1; then
+  echo "WASM artifacts absent on fresh clone; building via stellar contract build..."
+  stellar contract build
   WASM_VERIFIED=true
 else
-  echo "INFO: Rust target 'wasm32v1-none' is not installed on this machine."
-  echo "      Skipping WASM artifact size check (install via: rustup target add wasm32v1-none)."
+  echo "SKIP [2/$TOTAL_CHECKS]: stellar-cli v30+ not installed; skipping WASM release build"
 fi
 
 if [[ "$WASM_VERIFIED" == "true" ]]; then
@@ -52,8 +51,6 @@ if [[ "$WASM_VERIFIED" == "true" ]]; then
     echo "  - $(basename "$wasm"): ${SIZE_BYTES} bytes"
   done
   echo "PASS [2/$TOTAL_CHECKS]: Both Soroban WASM artifacts verified."
-else
-  echo "PASS [2/$TOTAL_CHECKS]: WASM check skipped cleanly (target not installed)."
 fi
 PASSED_CHECKS=$((PASSED_CHECKS + 1))
 echo ""
