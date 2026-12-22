@@ -2,6 +2,10 @@
 
 Weekend T+0 real-world asset (RWA) exit desk and Stellar Asset Contract (SAC) clawback circuit breaker on Stellar Soroban (Protocol 30).
 
+- **Live Demo:** https://sluice-fawn.vercel.app
+- **One-Click Judge Tour (Zero Wallet):** https://sluice-fawn.vercel.app/judge
+- **Live Proof of Reserves:** https://sluice-fawn.vercel.app/stats
+
 ## The problem
 
 Institutional tokenized treasury holders lose primary redemption access every Friday at 5:00 PM when traditional bank wires close. Meridian 2026 settlement data shows that over 40% of Spiko tokenized T-bill redemptions occur during evenings and weekends, forcing holders who need immediate USD liquidity into shallow on-chain AMMs. On Stellar weekend liquidity pools such as Aquarius, exiting 100,000 USDY incurs a -10.3% price impact, destroying $11,862 in net asset value before Monday settlement opens.
