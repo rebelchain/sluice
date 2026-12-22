@@ -61,4 +61,10 @@ test_snapshots/
 # Private research notes
 .research/
 .context/
-AGENTS.md
+.brand-work/
+WORK/
+CLAUDE.md
+GEMINI.md
+.cursorrules
+*.db
+*.sqlite
