@@ -10,7 +10,6 @@ const BLOCKED_PATH_RULES = [
   { label: ".context/", test: (p) => p === ".context" || p.startsWith(".context/") },
   { label: ".brand-work/", test: (p) => p === ".brand-work" || p.startsWith(".brand-work/") },
   { label: "WORK/", test: (p) => p === "WORK" || p.startsWith("WORK/") },
-  { label: "AGENTS.md", test: (p) => path.basename(p) === "AGENTS.md" },
   { label: "CLAUDE.md", test: (p) => path.basename(p) === "CLAUDE.md" },
   { label: "GEMINI.md", test: (p) => path.basename(p) === "GEMINI.md" },
   { label: ".cursorrules", test: (p) => path.basename(p) === ".cursorrules" },
@@ -32,12 +31,20 @@ const STELLAR_SECRET_RE = /\bS[A-Z2-7]{55}\b/g;
 const DOC_LEAK_PATTERNS = [
   ".research/",
   ".context/",
-  "AGENTS.md",
+  ".brand-work/",
+  "WORK/",
   "CLAUDE.md",
   "GEMINI.md",
+  "SKILL.md",
+  "hackathon-playbook",
+  "hackathon-design",
   "(verified against",
   "verified on 20",
 ];
+
+// Additional pattern restricted from AGENTS.md, README.md, and docs/*.md
+// (AI_USAGE.md intentionally discloses coding-agent tooling for Media Honesty)
+const AGENT_DOC_EXTRA_LEAKS = ["Antigravity"];
 
 const SKIP_CONTENT_EXTS = new Set([
   ".png",
@@ -89,11 +96,25 @@ function main() {
       );
     }
 
-    // Check public markdown docs for private kitchen references
-    if (relPath === "README.md" || relPath === "AI_USAGE.md" || relPath.startsWith("docs/")) {
+    // Check public markdown docs & public AGENTS.md for private kitchen leaks
+    const isPublicDoc =
+      relPath === "README.md" ||
+      relPath === "AGENTS.md" ||
+      relPath === "AI_USAGE.md" ||
+      relPath.startsWith("docs/");
+
+    if (isPublicDoc) {
       for (const pattern of DOC_LEAK_PATTERNS) {
         if (content.includes(pattern)) {
           violations.push(`Private working reference "${pattern}" leaked in public doc: ${relPath}`);
+        }
+      }
+    }
+
+    if (relPath === "AGENTS.md" || relPath === "README.md" || relPath.startsWith("docs/")) {
+      for (const pattern of AGENT_DOC_EXTRA_LEAKS) {
+        if (content.includes(pattern)) {
+          violations.push(`Internal agent reference "${pattern}" leaked in: ${relPath}`);
         }
       }
     }

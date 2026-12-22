@@ -73,24 +73,40 @@ All contract IDs and baseline E2E receipts below come directly from [deployments
 | 8 | Live Vercel `/api/judge/run` atomic `fill_exit` (Order #3) | [`c72aa754...8b5b6037`](https://stellar.expert/explorer/testnet/tx/c72aa754ed526967d8d0e9e6ab7d872d8774b9df2f44e4a8a1c4c7a48b5b6037) |
 | 9 | Self-healing auto-recover from `Frozen` + `fill_exit` (Order #4) | [`1be9122f...0949a0b`](https://stellar.expert/explorer/testnet/tx/1be9122f8221c7cde3b6333ebd5c2b96554c33d0c0fd3383dc1b601170949a0b) |
 
-## Quickstart
+## How to run
 
-1. Run the full verification suite (11 Rust unit/invariant tests, Soroban WASM artifact check, TypeScript type-check, Next.js production build, and repository hygiene scan):
-   ```bash
-   bash scripts/verify.sh
-   ```
-2. Run the standalone repository hygiene and secret-leak check:
-   ```bash
-   node scripts/check-hygiene.mjs
-   ```
-3. Run the web application locally:
-   ```bash
-   cd apps/web
-   npm install
-   cp .env.example .env.local
-   npm run dev
-   ```
-   Open `http://localhost:3000`. All four routes (`/`, `/app`, `/judge`, `/stats`) read live Stellar Testnet RPC with zero wallet required.
+### One-command demo start (zero env vars required)
+
+```bash
+npm --prefix apps/web ci && npm --prefix apps/web run dev
+```
+
+Open `http://localhost:3000`. Booting locally requires **zero environment variables and zero secrets**: `/`, `/app`, and `/stats` read live Stellar Testnet RPC directly, while `/judge` automatically falls back to an explicitly labeled `"Simulated"` mode with verified Testnet tx receipts. To trigger live pre-funded Testnet transactions with zero wallet setup, open https://sluice-fawn.vercel.app/judge.
+
+### One-command full verification
+
+```bash
+bash scripts/verify.sh
+```
+
+Runs `cargo test --workspace` (11 Rust unit, negative-control, and invariant tests), verifies Soroban WASM release artifacts (building automatically on fresh clones when `wasm32v1-none` is installed), installs `apps/web` dependencies if absent, runs `npx tsc --noEmit` + `npm run build`, and runs `node scripts/check-hygiene.mjs`.
+
+### Environment variables (optional, server-only)
+
+See [apps/web/.env.example](apps/web/.env.example). No secrets are committed to this repository and none are required to boot or verify the app locally.
+
+| Variable | Required | Scope | Purpose |
+| :--- | :--- | :--- | :--- |
+| `JUDGE_ADMIN_SECRET` | Optional | Server-only (`POST /api/judge/run`) | Signs `resume_after_reconciliation` during local live `/judge` runs |
+| `JUDGE_ISSUER_SECRET` | Optional | Server-only (`POST /api/judge/run`) | Signs `mockUSDY` SAC `clawback` and deficit `mint` during local live `/judge` runs |
+| `JUDGE_HOLDER_SECRET` | Optional | Server-only (`POST /api/judge/run`) | Signs `open_exit` and closed-loop USDC rebalancing during local live `/judge` runs |
+| `JUDGE_LP_SECRET` | Optional | Server-only (`POST /api/judge/run`) | Signs `fill_exit` and `reconcile_and_trip` during local live `/judge` runs |
+
+## Honest Status & Limitations
+
+- **100% live on Stellar Testnet:** `price-adapter` and `sluice-settlement` are deployed and verified on Stellar Testnet (`deployments/testnet.json`), all 11 Rust contract tests pass via `cargo test --workspace`, all four UI routes read live Soroban Testnet RPC, and https://sluice-fawn.vercel.app/judge executes real self-healing on-chain transactions.
+- **Testnet asset and feed substitutions:** Because Ondo USDY does not publish a live Testnet oracle feed and RedStone is Mainnet-only, Testnet uses a clawback-enabled `mockUSDY` SAC and live Testnet `USDC/USD` feeds (`Reflector SEP-40 + Chainlink Proxy`), explicitly labeled `"Testnet Oracle Feed: USDC/USD (Reflector + Chainlink)"` in `/app` and `/stats`.
+- **Local fallback & unaudited scope:** Running `/judge` locally without optional `JUDGE_*` secrets displays explicitly labeled `"Simulated"` output. Smart contracts are Testnet-only and have not undergone an external security audit. Automated Solver Bot fills, UI `cancel_exit` controls, and Group B (`auth_required: true`) trustline adapters belong to the v2 Roadmap below. See [docs/LIMITS.md](docs/LIMITS.md) for full technical boundaries.
 
 ## Roadmap
 
