@@ -4,8 +4,8 @@ Structured walkthrough for live judge presentation and Phase 6 demo video captur
 
 ## Pre-flight check
 
-- Ensure `apps/web` is running (`npm run build && npx next start -p 3000`) with `JUDGE_*` Testnet keys configured in `apps/web/.env.local`.
-- Verify `/stats` shows `Active — Reserves Verified` and `Live Deficit: 0.0000` before starting.
+- Open the live production deployment at https://sluice-fawn.vercel.app (or run locally via `cd apps/web && npm run build && npx next start -p 3000` with `JUDGE_*` Testnet keys in `apps/web/.env.local`).
+- Verify `/stats` (https://sluice-fawn.vercel.app/stats) shows `Active — Reserves Verified` and `Live Deficit: 0.0000` before starting.
 
 ## Segment 1: The weekend RWA problem (`/` — 0:00 to 0:30)
 
