@@ -21,6 +21,7 @@ import {
 } from "@/lib/stellar";
 import { formatStroops, truncateAddress } from "@/lib/format";
 import { StatusBadge } from "./StatusBadge";
+import { TokenIcon, type AssetKey } from "./TokenIcon";
 
 type JudgeScenario = "fill_exit" | "clawback" | "reconcile" | "resume";
 
@@ -55,6 +56,7 @@ interface JudgeRunResult {
 interface StageSpec {
   id: JudgeScenario;
   index: string;
+  asset: AssetKey;
   title: string;
   methodTag: string;
   subtitle: string;
@@ -66,6 +68,7 @@ const STAGES: StageSpec[] = [
   {
     id: "fill_exit",
     index: "01",
+    asset: "usdc",
     title: "Instant Exit",
     methodTag: "fill_exit()",
     subtitle:
@@ -80,6 +83,7 @@ const STAGES: StageSpec[] = [
   {
     id: "clawback",
     index: "02",
+    asset: "usdy",
     title: "Issuer Pulls Back Asset",
     methodTag: "SAC clawback",
     subtitle:
@@ -94,6 +98,7 @@ const STAGES: StageSpec[] = [
   {
     id: "reconcile",
     index: "03",
+    asset: "sluice",
     title: "Auto-Freeze Safety Lock",
     methodTag: "reconcile_and_trip()",
     subtitle:
@@ -108,6 +113,7 @@ const STAGES: StageSpec[] = [
   {
     id: "resume",
     index: "04",
+    asset: "stellar",
     title: "Cover Deficit & Reopen",
     methodTag: "resume_after_reconciliation()",
     subtitle:
@@ -423,6 +429,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                     >
                       {stage.index}
                     </span>
+                    <TokenIcon asset={stage.asset} size="sm" />
                     <div>
                       <h2
                         className="text-[16px] font-medium leading-[1.2] tracking-[-0.015em]"
@@ -529,10 +536,11 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                   </span>
                 </div>
                 <h2
-                  className="mt-1.5 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.15] tracking-[-0.02em]"
+                  className="mt-1.5 inline-flex flex-wrap items-center gap-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.15] tracking-[-0.02em]"
                   style={{ color: "var(--ink)" }}
                 >
-                  {activeStageSpec.title}{" "}
+                  <TokenIcon asset={activeStageSpec.asset} size="md" />
+                  <span>{activeStageSpec.title}</span>
                   <span
                     className="font-mono text-[13px] font-normal"
                     style={{ color: "var(--ink-dim)" }}

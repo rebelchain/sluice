@@ -39,6 +39,7 @@ import {
 import { StatusBadge } from "./StatusBadge";
 import { OracleHealthStrip } from "./OracleHealthStrip";
 import { DutchAuctionCurve } from "./DutchAuctionCurve";
+import { TokenIcon } from "./TokenIcon";
 
 interface ExitBoardClientProps {
   initialSnapshot: ExitBoardSnapshot;
@@ -485,10 +486,11 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                         <div>
                           <p className="sluice-eyebrow">Escrowed RWA</p>
                           <p
-                            className="tabular-nums mt-1 text-[16px] font-medium"
+                            className="tabular-nums mt-1 inline-flex items-center gap-1.5 text-[16px] font-medium"
                             style={{ color: "var(--ink)" }}
                           >
-                            {formatStroops(order.rwaAmount, 2)}{" "}
+                            <TokenIcon asset="usdy" size="xs" roundedFull />
+                            <span>{formatStroops(order.rwaAmount, 2)}</span>
                             <span className="text-[12px]" style={{ color: "var(--ink-dim)" }}>
                               mockUSDY
                             </span>
@@ -497,7 +499,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                         <div className="text-right">
                           <p className="sluice-eyebrow">Current Quote</p>
                           <p
-                            className="tabular-nums mt-1 text-[16px] font-medium"
+                            className="tabular-nums mt-1 inline-flex items-center justify-end gap-1.5 text-[16px] font-medium"
                             style={{
                               color:
                                 order.status === "Open"
@@ -505,7 +507,8 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                                   : "var(--ink-secondary)",
                             }}
                           >
-                            {formatStroops(liveQuote.quoteAmount, 4)}{" "}
+                            <TokenIcon asset="usdc" size="xs" roundedFull />
+                            <span>{formatStroops(liveQuote.quoteAmount, 4)}</span>
                             <span className="text-[12px]" style={{ color: "var(--ink-dim)" }}>
                               USDC
                             </span>
@@ -622,10 +625,11 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
               <div>
                 <label
                   htmlFor="rwa-amount-input"
-                  className="block text-[12px] font-medium mb-1.5"
+                  className="inline-flex items-center gap-1.5 text-[12px] font-medium mb-1.5"
                   style={{ color: "var(--ink)" }}
                 >
-                  RWA Amount (mockUSDY)
+                  <TokenIcon asset="usdy" size="xs" roundedFull />
+                  <span>RWA Amount (mockUSDY)</span>
                 </label>
                 <input
                   id="rwa-amount-input"
@@ -783,10 +787,13 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                   <div>
                     <p className="sluice-eyebrow">Exit Parameter Preview</p>
                     <h2
-                      className="tabular-nums mt-1 text-[clamp(1.25rem,1.9vw,1.75rem)] font-medium leading-[1.12] tracking-[-0.02em]"
+                      className="tabular-nums mt-1 inline-flex items-center gap-2 text-[clamp(1.25rem,1.9vw,1.75rem)] font-medium leading-[1.12] tracking-[-0.02em]"
                       style={{ color: "var(--ink)" }}
                     >
-                      {previewRwaInput || "0"} mockUSDY &rarr; USDC
+                      <TokenIcon asset="usdy" size="sm" roundedFull />
+                      <span>{previewRwaInput || "0"} mockUSDY &rarr;</span>
+                      <TokenIcon asset="usdc" size="sm" roundedFull />
+                      <span>USDC</span>
                     </h2>
                   </div>
                   <StatusBadge variant="auction" label="9950 → 9200 bps Decay" />
@@ -858,10 +865,11 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                       </span>
                     </div>
                     <h2
-                      className="tabular-nums mt-1.5 text-[clamp(1.375rem,2vw,1.75rem)] font-medium leading-[1.12] tracking-[-0.02em]"
+                      className="tabular-nums mt-1.5 inline-flex items-center gap-2 text-[clamp(1.375rem,2vw,1.75rem)] font-medium leading-[1.12] tracking-[-0.02em]"
                       style={{ color: "var(--ink)" }}
                     >
-                      {formatStroops(selectedOrder.rwaAmount, 4)} mockUSDY
+                      <TokenIcon asset="usdy" size="md" roundedFull />
+                      <span>{formatStroops(selectedOrder.rwaAmount, 4)} mockUSDY</span>
                     </h2>
                   </div>
 
@@ -932,7 +940,10 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                       border: "1px solid var(--line)",
                     }}
                   >
-                    <p className="sluice-eyebrow">Exact Fill Quote</p>
+                    <div className="flex items-center gap-1.5">
+                      <TokenIcon asset="usdc" size="xs" roundedFull />
+                      <p className="sluice-eyebrow">Exact Fill Quote</p>
+                    </div>
                     <p
                       className="tabular-nums mt-1.5 text-[clamp(1.5rem,2.2vw,1.875rem)] font-medium leading-[1.1]"
                       style={{ color: "var(--ink)" }}
