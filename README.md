@@ -1,37 +1,58 @@
 # Sluice
 
-Weekend T+0 real-world asset (RWA) exit desk and Stellar Asset Contract (SAC) clawback circuit breaker on Stellar Soroban (Protocol 30).
+24/7 instant real-world asset (RWA) exit engine (`T+0` in 5 seconds) and Stellar Asset Contract (SAC) clawback safety lock on Stellar Soroban (Protocol 30).
+
+## Live demo and judge quickstart
 
 - **Live Demo:** https://sluice-fawn.vercel.app
-- **One-Click Judge Tour (Zero Wallet):** https://sluice-fawn.vercel.app/judge
-- **Live Proof of Reserves:** https://sluice-fawn.vercel.app/stats
+- **One-Click Live Testnet Tour (Zero Wallet):** https://sluice-fawn.vercel.app/judge
+- **24/7 Live Exit Desk:** https://sluice-fawn.vercel.app/app
+- **Proof of Reserves & Telemetry:** https://sluice-fawn.vercel.app/stats
+
+Judges do not need a Stellar wallet or Testnet balance to test Sluice. Open https://sluice-fawn.vercel.app/judge and click **Run on Testnet** across Stages `01` to `04` to execute live, self-healing Protocol 30 transactions and inspect real Stellar Expert receipts.
 
 ## The problem
 
-Institutional tokenized treasury holders lose primary redemption access every Friday at 5:00 PM when traditional bank wires close. Meridian 2026 settlement data shows that over 40% of Spiko tokenized T-bill redemptions occur during evenings and weekends, forcing holders who need immediate USD liquidity into shallow on-chain AMMs. On Stellar weekend liquidity pools such as Aquarius, exiting 100,000 USDY incurs a -10.3% price impact, destroying $11,862 in net asset value before Monday settlement opens.
+Institutional RWA holders on Stellar ($3.5B-$4.9B market) face a daily exit trap. Primary issuer redemptions settle on `T+1` to `T+3` bank wires, while instant exits on shallow Stellar DEX pools such as Aquarius inflict a `-10.3%` price impact (`-$11,862` slippage loss on a `100,000 USDY` exit). The root cause is structural: constant-product AMMs force liquidity providers to park idle capital 24/7, leaving only `$8.7M` in thin pool depth. This liquidity crunch peaks during evenings and weekends, when Meridian 2026 data shows over `40%` of Spiko tokenized T-bill redemptions occur.
 
-Existing DeFi primitives fail regulated RWAs in two structural ways. First, single-source or spot-DEX price feeds can be manipulated on thin weekend orderbooks, as demonstrated by the $10.2M to $10.97M YieldBlox oracle exploit. Second, naive escrow vaults assume token balances change only through smart-contract calls. Regulated Stellar RWAs use Layer-1 SAC clawback flags (`AUTH_CLAWBACK_ENABLED`), meaning an issuer can burn tokens directly out of a contract escrow without invoking the contract; without balance reconciliation, the contract keeps settling against phantom reserves.
+Thin spot pools also create an oracle failure mode. As demonstrated by the `$10.2M-$10.97M` YieldBlox oracle incident in February 2026, pricing RWA liquidations from a single shallow market allows one transaction to distort the reference price and drain escrow value.
 
-Sluice replaces weekend AMM slippage with a deterministic Dutch Auction (`99.50% -> 92.00%` floor, costing $578 at start quote and saving ~$11,284 per $100k exit compared to the Aquarius baseline), anchored to a dual-oracle price adapter and protected by a two-layer SAC clawback circuit breaker.
+Finally, regulated Stellar RWAs such as Ondo USDY (`$537.86M` market cap, `AUTH_REVOCABLE` and `AUTH_CLAWBACK_ENABLED`) allow the asset issuer to execute a Layer-1 SAC `clawback` directly out of a smart contract without calling any contract method. Standard DeFi vaults assume internal accounting matches real token balances, so they continue settling orders against missing reserves (`Actual Vault Balance < Owed to Sellers`).
+
+## The solution
+
+Sluice resolves each failure mode 1-to-1 using two Protocol 30 smart contracts (`price-adapter` and `sluice-settlement`):
+
+- **Just-In-Time Dutch Auction (`0.5% -> 8.0%` discount, `$0` parked USDC):** Instead of locking idle LP capital in an AMM, sellers escrow `mockUSDY` and open a linear Dutch Auction starting at a `0.50%` discount (`9950 bps`, costing `-$578` on `$100k` and saving `~$11,284` vs. Aquarius) down to a hard `8.00%` floor (`9200 bps`). Competing LPs stop the auction early near `0.50%` and settle directly in 1 atomic transaction (~5 seconds), while the contract holds `$0` parked USDC.
+- **Dual-Oracle Price Guard (Reflector + Chainlink):** `price-adapter` reads Reflector SEP-40 (14dp) and Chainlink Proxy (18dp), normalizes both to 7-decimal Stellar stroops, and halts quotes automatically if either feed is older than `90,000s` or if cross-oracle spread exceeds `150 bps`.
+- **2-Layer Clawback Safety Lock (`Actual Vault Balance >= Owed to Sellers`):** Layer 1 checks real SAC balance inline before every mutation (`ReserveDeficitDetected`). Layer 2 exposes permissionless `reconcile_and_trip()` so any observer can freeze the protocol in 1 block (`ProtocolFrozen #2`) and lock reopening (`resume_after_reconciliation`) until `Actual Vault Balance` returns to 100% of `Owed to Sellers`.
+
+## Who it is for
+
+| Persona | Core need | How Sluice serves them |
+| :--- | :--- | :--- |
+| **Exit Sellers** | Tokenized RWA holders needing USDC in 5 seconds, 24/7 | Exit immediately at `0.5%-8.0%` discount without waiting `T+1-T+3` for bank rails or losing `-10.3%` in thin AMMs |
+| **Instant Buyers / Solvers** | Market makers and institutional LPs | Capture Dutch Auction spreads atomically in 1 transaction with `$0` parked USDC and zero impermanent loss |
+| **RWA Issuers & Compliance Teams** | Secondary market liquidity without compliance compromise | Offer 24/7 secondary exits while preserving full L1 SAC clawback authority and on-chain Proof of Reserves |
 
 ## How it works
 
-1. **Quote.** `price-adapter` reads Reflector SEP-40 (14 decimals) and Chainlink Proxy (18 decimals), normalizes both to 7-decimal Stellar stroops, and halts quotes if either feed exceeds 90,000 seconds of staleness or diverges by more than 150 bps. Every exit quote is anchored to dual-oracle consensus rather than spot pool reserves.
-2. **Escrow.** A seller calls `open_exit(seller, rwa_amount, duration_secs)` on `sluice-settlement`, locking `mockUSDY` into contract escrow and incrementing `recorded_rwa_balance`. The order begins at 9950 bps (99.50% of oracle reference) and decays linearly to a hard 9200 bps floor.
-3. **Settle.** A liquidity taker calls `fill_exit(order_id, taker, max_quote_amount)` in a single atomic transaction. To prevent Soroban authorization-tree drift during live decay (`a280c3b`), the contract pulls `max_quote_amount` in USDC, forwards the exact ledger-time `quote_amount` to the seller, refunds any surplus back to the taker, and delivers the escrowed `mockUSDY` to the taker.
-4. **Guard.** Before mutating state, `sluice-settlement` enforces a Layer-1 inline solvency check (`actual_rwa_balance >= recorded_rwa_balance`). If an issuer executes an out-of-band L1 SAC `clawback`, any account can call permissionless `reconcile_and_trip()` (Layer-2) to freeze the protocol, record the exact `deficit`, and block all new exits or fills until reserves are replenished and `resume_after_reconciliation()` verifies solvency on-chain.
+1. **Quote.** `price-adapter` reads Reflector SEP-40 (14dp) and Chainlink Proxy (18dp), normalizes both to 7dp stroops, and enforces `staleness <= 90,000s` and `spread <= 150 bps`. Quotes pause automatically if either guard trips.
+2. **Escrow.** A seller calls `open_exit(seller, rwa_amount, duration_secs)` on `sluice-settlement`, locking `mockUSDY` into the vault and incrementing `Owed to Sellers` (`recorded_rwa_balance`). The exit discount starts at `0.50%` (`9950 bps`) and decays linearly to the `8.00%` floor (`9200 bps`).
+3. **Settle.** An allowlisted buyer calls `fill_exit(order_id, taker, max_quote_amount)` in 1 atomic transaction. To prevent Soroban auth-tree drift during live decay (`a280c3b`), the contract pulls `max_quote_amount` in USDC, forwards the exact ledger-time `quote_amount` to the seller, refunds any surplus back to the taker, and transfers `mockUSDY` to the taker.
+4. **Guard.** Before any state change, `sluice-settlement` verifies `Actual Vault Balance >= Owed to Sellers`. If an issuer pulls tokens via L1 SAC `clawback`, anyone can call `reconcile_and_trip()` to freeze the protocol until reserves are replenished and `resume_after_reconciliation()` proves 100% vault solvency on-chain.
 
-> Invariant: `rwa_token.balance(sluice_settlement) >= state.recorded_rwa_balance` must hold for the protocol to remain `Active`.
+> Invariant: `Actual Vault Balance (actual_rwa_balance) >= Owed to Sellers (recorded_rwa_balance)` must hold for the protocol to remain `Active`.
 
-## Verified Testnet deployment
+## Verified Testnet proofs
 
-All contract IDs and transaction receipts below come directly from [deployments/testnet.json](deployments/testnet.json) on Stellar Testnet (`Test SDF Network ; September 2015`).
+All contract IDs and baseline E2E receipts below come directly from [deployments/testnet.json](deployments/testnet.json) on Stellar Testnet (`Test SDF Network ; September 2015`).
 
 ### Contracts
 
 | Contract | Role | Testnet Contract ID | Explorer |
 | :--- | :--- | :--- | :--- |
-| `sluice-settlement` | Dutch Auction escrow and 2-layer SAC clawback circuit breaker | `CAKYUOXK5FEBEWSDYMZ6CE46KHRJZLBMSAZNYLQVEPNEIP3REJKTWJTQ` | [View](https://stellar.expert/explorer/testnet/contract/CAKYUOXK5FEBEWSDYMZ6CE46KHRJZLBMSAZNYLQVEPNEIP3REJKTWJTQ) |
+| `sluice-settlement` | Dutch Auction vault and 2-layer SAC clawback safety lock | `CAKYUOXK5FEBEWSDYMZ6CE46KHRJZLBMSAZNYLQVEPNEIP3REJKTWJTQ` | [View](https://stellar.expert/explorer/testnet/contract/CAKYUOXK5FEBEWSDYMZ6CE46KHRJZLBMSAZNYLQVEPNEIP3REJKTWJTQ) |
 | `price-adapter` | Dual-oracle normalizer (14dp/18dp -> 7dp) + staleness/spread guards | `CAN5HGSP4IDZYSCC7IWPP4ERZMWQETISNJB7BVQOBVEZQWOAK3WUV62F` | [View](https://stellar.expert/explorer/testnet/contract/CAN5HGSP4IDZYSCC7IWPP4ERZMWQETISNJB7BVQOBVEZQWOAK3WUV62F) |
 | `mockUSDY SAC` | Revocable and clawback-enabled RWA Stellar Asset Contract | `CD4BISUCZEOT57P5QIJDXD754CAUVZ33XNVH6OMGFXUCR7VKOHKF4OZC` | [View](https://stellar.expert/explorer/testnet/contract/CD4BISUCZEOT57P5QIJDXD754CAUVZ33XNVH6OMGFXUCR7VKOHKF4OZC) |
 | `USDC SAC` | Classic Stellar Testnet USDC settlement asset | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | [View](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
@@ -44,11 +65,13 @@ All contract IDs and transaction receipts below come directly from [deployments/
 | :--- | :--- | :--- |
 | 1 | `open_exit` (Order #1) | [`6e8f85d6...15785466`](https://stellar.expert/explorer/testnet/tx/6e8f85d61a9cf9055c9ee204d6fe0a34a669571c38f61362627e478015785466) |
 | 2 | `fill_exit` (1-tx atomic fill, Order #1) | [`94542370...5a9f0436`](https://stellar.expert/explorer/testnet/tx/9454237094dd0b6a4dd77d2bc792c6f62af501c4d1b6180b6c37577f5a9f0436) |
-| 3 | `open_exit` (Order #2 for clawback test) | [`d84da541...d86f97b6`](https://stellar.expert/explorer/testnet/tx/d84da5414a76d0df7ee783edc3be268a41ad5db18f4325e50466e857d86f97b6) |
+| 3 | `open_exit` (Order #2 for clawback proof) | [`d84da541...d86f97b6`](https://stellar.expert/explorer/testnet/tx/d84da5414a76d0df7ee783edc3be268a41ad5db18f4325e50466e857d86f97b6) |
 | 4 | Issuer L1 SAC `clawback` (2 mockUSDY) | [`ebe14de8...56bb7360`](https://stellar.expert/explorer/testnet/tx/ebe14de86419ad213b7169f0624d19e7e167e4efb7a95091a5d9cccc56bb7360) |
 | 5 | Permissionless `reconcile_and_trip` -> `Frozen` | [`59a8d393...214f4998`](https://stellar.expert/explorer/testnet/tx/59a8d393093bb00237aa099c2be8aa9960cc126035d32be43d3459fa214f4998) |
 | 6 | Issuer SAC `mint` (replenish exact deficit) | [`15451a55...e84f7f58`](https://stellar.expert/explorer/testnet/tx/15451a555686f6bc14664db029b2cd37ed268c4bc212436d82f91ab4e84f7f58) |
 | 7 | Admin `resume_after_reconciliation` -> `Active` | [`ba425502...e6c6b6a`](https://stellar.expert/explorer/testnet/tx/ba4255029e4a07815b2bf385ae2780deaec44ac37a400f12d13238842e6c6b6a) |
+| 8 | Live Vercel `/api/judge/run` atomic `fill_exit` (Order #3) | [`c72aa754...8b5b6037`](https://stellar.expert/explorer/testnet/tx/c72aa754ed526967d8d0e9e6ab7d872d8774b9df2f44e4a8a1c4c7a48b5b6037) |
+| 9 | Self-healing auto-recover from `Frozen` + `fill_exit` (Order #4) | [`1be9122f...0949a0b`](https://stellar.expert/explorer/testnet/tx/1be9122f8221c7cde3b6333ebd5c2b96554c33d0c0fd3383dc1b601170949a0b) |
 
 ## Quickstart
 
@@ -60,23 +83,26 @@ All contract IDs and transaction receipts below come directly from [deployments/
    ```bash
    node scripts/check-hygiene.mjs
    ```
-3. Start the web application locally:
+3. Run the web application locally:
    ```bash
    cd apps/web
    npm install
    cp .env.example .env.local
    npm run dev
    ```
-   Open `http://localhost:3000`. All four routes (`/`, `/app`, `/judge`, `/stats`) read live Stellar Testnet RPC without requiring a wallet connection.
-4. Run the zero-wallet **One-Click Live Testnet Tour** at `/judge`:
-   - Configure the four server-only Testnet secret keys in `apps/web/.env.local` (`JUDGE_ADMIN_SECRET`, `JUDGE_ISSUER_SECRET`, `JUDGE_HOLDER_SECRET`, `JUDGE_LP_SECRET`) to execute live state-aware transactions on Testnet via `POST /api/judge/run`.
-   - Stages `01` through `04` automatically seed prerequisites, submit live transactions (`fill_exit`, SAC `clawback`, `reconcile_and_trip` with `ProtocolFrozen` RED control, and deficit replenishment + `resume_after_reconciliation`), and display clickable Stellar Expert links with before/after on-chain state diffs.
+   Open `http://localhost:3000`. All four routes (`/`, `/app`, `/judge`, `/stats`) read live Stellar Testnet RPC with zero wallet required.
+
+## Roadmap
+
+1. **Open-Source Reference Solver / Keeper Bot:** Automated 24/7 LP solver monitoring `ExitOpened` Soroban events, quoting against live Reflector + Chainlink prices, and submitting competing `fill_exit` transactions near `0.50%` discount.
+2. **Seller Controls v2:** Expose `cancel_exit` directly in the `/app` order inspector and allow sellers to configure custom maximum discount floors per exit order (within protocol safety bounds).
+3. **Mainnet RWA NAV Feeds & Group B Institutional Adapters:** Wire Mainnet `price-adapter` to live RWA NAV feeds (Reflector + RedStone/Chainlink) and add issuer-coordinated trustline allowlist adapters for Group B (`auth_required: true`) regulated assets after external security audit.
 
 ## Documentation
 
 | Document | Contents |
 | :--- | :--- |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 2-contract Protocol 30 design, dual-oracle normalization, 1-tx atomic fill, 2-layer clawback guard, and `/api/judge/run` relay |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 2-contract Protocol 30 design, dual-oracle normalization, 1-tx atomic fill, 2-layer clawback lock, and `/api/judge/run` relay |
 | [docs/SECURITY.md](docs/SECURITY.md) | Threat model, mitigations, auth-tree jitter fix (`a280c3b`), secret isolation, and 11-test Red-Green suite |
 | [docs/LIMITS.md](docs/LIMITS.md) | Honest technical boundaries, Testnet oracle feed substitution, asset group scope, and unaudited status |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Structured 2 to 2.5 minute walkthrough script across `/`, `/app`, `/judge`, and `/stats` |
