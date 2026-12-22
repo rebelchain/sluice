@@ -56,6 +56,7 @@ interface StageSpec {
   id: JudgeScenario;
   index: string;
   title: string;
+  methodTag: string;
   subtitle: string;
   checklist: string[];
   verifiedSeedHash: string;
@@ -65,35 +66,41 @@ const STAGES: StageSpec[] = [
   {
     id: "fill_exit",
     index: "01",
-    title: "1-Tx Atomic Dutch Auction Fill",
-    subtitle: "Auto-seeds an open exit if none exists, then executes fill_exit() with deterministic max_quote_amount.",
+    title: "Instant Exit",
+    methodTag: "fill_exit()",
+    subtitle:
+      "1 atomic transaction: buyer sends USDC directly to seller while contract USDC balance stays $0.",
     checklist: [
-      "Ensures an Open mockUSDY exit order exists",
+      "Ensures an Open mockUSDY exit order exists (auto-seeds if needed)",
       "Pulls max_quote_amount, forwards exact USDC to seller & refunds surplus",
-      "Transfers escrowed mockUSDY to LP in the same atomic ledger tx",
+      "Transfers escrowed mockUSDY to LP in 1 block with $0 parked USDC",
     ],
     verifiedSeedHash: DEPLOYMENT.e2eVerification.txHashes.fillExit1,
   },
   {
     id: "clawback",
     index: "02",
-    title: "L1 Issuer SAC Clawback",
-    subtitle: "Simulates an out-of-band regulatory clawback directly on the mockUSDY Stellar Asset Contract.",
+    title: "Issuer Pulls Back Asset",
+    methodTag: "SAC clawback",
+    subtitle:
+      "Simulates forced Layer-1 removal of 2.0000 mockUSDY directly from the contract vault.",
     checklist: [
-      "Ensures sluice-settlement holds >= 2.0000 mockUSDY in escrow",
+      "Ensures vault holds >= 2.0000 mockUSDY owed to sellers",
       "Issuer invokes SAC clawback(from: settlement, amount: 2 mockUSDY)",
-      "Creates live actual < recorded imbalance without calling settlement",
+      "Creates live Actual Vault Balance < Owed to Sellers without calling contract",
     ],
     verifiedSeedHash: DEPLOYMENT.e2eVerification.txHashes.sacClawback,
   },
   {
     id: "reconcile",
     index: "03",
-    title: "Permissionless Circuit Breaker",
-    subtitle: "Any account triggers reconcile_and_trip() to freeze the protocol and lock in the exact deficit.",
+    title: "Auto-Freeze Safety Lock",
+    methodTag: "reconcile_and_trip()",
+    subtitle:
+      "Locks the protocol in 1 block and proves new exits are rejected with ProtocolFrozen (#2).",
     checklist: [
-      "LP calls permissionless reconcile_and_trip() on-chain",
-      "Protocol transitions to Frozen with exact mockUSDY deficit recorded",
+      "Any account calls permissionless reconcile_and_trip() on-chain",
+      "Protocol freezes immediately and records exact mockUSDY deficit",
       "RED control confirms new open_exit() is rejected with ProtocolFrozen (#2)",
     ],
     verifiedSeedHash: DEPLOYMENT.e2eVerification.txHashes.reconcileAndTrip,
@@ -101,11 +108,13 @@ const STAGES: StageSpec[] = [
   {
     id: "resume",
     index: "04",
-    title: "Solvency-Gated Recovery",
-    subtitle: "Replenishes the exact clawback shortfall before admin can unfreeze the protocol.",
+    title: "Cover Deficit & Reopen",
+    methodTag: "resume_after_reconciliation()",
+    subtitle:
+      "Protocol can only reopen after Actual Vault Balance returns to 100% of Owed to Sellers.",
     checklist: [
-      "Computes exact on-chain shortfall (recorded - actual)",
-      "Issuer replenishes deficit via SAC mint to sluice-settlement",
+      "Computes exact on-chain shortfall (Owed to Sellers − Actual Vault Balance)",
+      "Issuer replenishes deficit via SAC mint to sluice-settlement vault",
       "Admin calls resume_after_reconciliation() → Active (deficit == 0)",
     ],
     verifiedSeedHash: DEPLOYMENT.e2eVerification.txHashes.resumeAfterReconciliation,
@@ -414,12 +423,17 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                     >
                       {stage.index}
                     </span>
-                    <h2
-                      className="text-[16px] font-medium leading-[1.2] tracking-[-0.015em]"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      {stage.title}
-                    </h2>
+                    <div>
+                      <h2
+                        className="text-[16px] font-medium leading-[1.2] tracking-[-0.015em]"
+                        style={{ color: "var(--ink)" }}
+                      >
+                        {stage.title}
+                      </h2>
+                      <p className="font-mono text-[11px] mt-0.5" style={{ color: "var(--ink-dim)" }}>
+                        {stage.methodTag}
+                      </p>
+                    </div>
                   </div>
 
                   {stageResult && (
@@ -518,7 +532,13 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                   className="mt-1.5 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.15] tracking-[-0.02em]"
                   style={{ color: "var(--ink)" }}
                 >
-                  {activeStageSpec.title}
+                  {activeStageSpec.title}{" "}
+                  <span
+                    className="font-mono text-[13px] font-normal"
+                    style={{ color: "var(--ink-dim)" }}
+                  >
+                    ({activeStageSpec.methodTag})
+                  </span>
                 </h2>
               </div>
 
@@ -560,9 +580,12 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                   border: "1px solid var(--line)",
                 }}
               >
-                <p className="sluice-eyebrow">Actual SAC</p>
+                <p className="sluice-eyebrow">Actual Vault</p>
                 <p className="tabular-nums mt-1 text-[15px] font-medium" style={{ color: "var(--ink)" }}>
                   {formatStroops(liveState.actualRwaBalance, 2)}
+                </p>
+                <p className="font-mono text-[10px]" style={{ color: "var(--ink-dim)" }}>
+                  actual_rwa_balance
                 </p>
               </div>
               <div
@@ -572,9 +595,12 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                   border: "1px solid var(--line)",
                 }}
               >
-                <p className="sluice-eyebrow">Recorded</p>
+                <p className="sluice-eyebrow">Owed to Sellers</p>
                 <p className="tabular-nums mt-1 text-[15px] font-medium" style={{ color: "var(--ink)" }}>
                   {formatStroops(liveState.recordedRwaBalance, 2)}
+                </p>
+                <p className="font-mono text-[10px]" style={{ color: "var(--ink-dim)" }}>
+                  recorded_rwa_balance
                 </p>
               </div>
               <div
@@ -650,16 +676,26 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                         {activeResult.beforeState.status} &rarr; {activeResult.afterState.status}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between px-3.5 py-2.5 text-[13px]">
-                      <span style={{ color: "var(--ink-dim)" }}>Actual SAC Balance</span>
-                      <span className="tabular-nums font-medium" style={{ color: "var(--ink)" }}>
+                    <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[13px]">
+                      <div>
+                        <span style={{ color: "var(--ink-dim)" }}>Actual Vault Balance</span>
+                        <span className="block font-mono text-[10.5px]" style={{ color: "var(--ink-dim)" }}>
+                          actual_rwa_balance
+                        </span>
+                      </div>
+                      <span className="tabular-nums font-medium text-right" style={{ color: "var(--ink)" }}>
                         {formatStroops(activeResult.beforeState.actualRwaBalance, 4)} &rarr;{" "}
                         {formatStroops(activeResult.afterState.actualRwaBalance, 4)} mockUSDY
                       </span>
                     </div>
-                    <div className="flex items-center justify-between px-3.5 py-2.5 text-[13px]">
-                      <span style={{ color: "var(--ink-dim)" }}>Recorded Liability</span>
-                      <span className="tabular-nums font-medium" style={{ color: "var(--ink)" }}>
+                    <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[13px]">
+                      <div>
+                        <span style={{ color: "var(--ink-dim)" }}>Owed to Sellers</span>
+                        <span className="block font-mono text-[10.5px]" style={{ color: "var(--ink-dim)" }}>
+                          recorded_rwa_balance
+                        </span>
+                      </div>
+                      <span className="tabular-nums font-medium text-right" style={{ color: "var(--ink)" }}>
                         {formatStroops(activeResult.beforeState.recordedRwaBalance, 4)} &rarr;{" "}
                         {formatStroops(activeResult.afterState.recordedRwaBalance, 4)} mockUSDY
                       </span>

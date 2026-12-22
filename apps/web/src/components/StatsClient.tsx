@@ -288,7 +288,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
           <div className="flex items-center gap-2.5">
             <span className="sluice-tick" aria-hidden="true" />
             <span className="sluice-eyebrow">
-              Escrow Invariant: actual_rwa_balance &gt;= recorded_rwa_balance
+              Vault Solvency Invariant: Actual Vault Balance &gt;= Owed to Sellers
             </span>
           </div>
 
@@ -328,7 +328,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
               borderBottom: "1px solid var(--line)",
             }}
           >
-            <p className="sluice-eyebrow">Actual SAC Balance</p>
+            <p className="sluice-eyebrow">Actual Vault Balance</p>
             <p
               className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
               style={{ color: "var(--ink)" }}
@@ -336,7 +336,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
               {formatStroops(snapshot.protocolState.actualRwaBalance, 4)}
             </p>
             <p className="mt-1.5 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-              mockUSDY held by contract
+              mockUSDY in vault (<code className="font-mono text-[11px]">actual_rwa_balance</code>)
             </p>
           </div>
 
@@ -347,7 +347,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
               borderBottom: "1px solid var(--line)",
             }}
           >
-            <p className="sluice-eyebrow">Recorded Liability</p>
+            <p className="sluice-eyebrow">Owed to Sellers</p>
             <p
               className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
               style={{ color: "var(--ink)" }}
@@ -355,7 +355,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
               {formatStroops(snapshot.protocolState.recordedRwaBalance, 4)}
             </p>
             <p className="mt-1.5 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-              mockUSDY owed to open exits
+              mockUSDY owed (<code className="font-mono text-[11px]">recorded_rwa_balance</code>)
             </p>
           </div>
 
