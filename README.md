@@ -11,9 +11,11 @@
 
 Judges do not need a Stellar wallet or Testnet balance to test Sluice. Open https://sluice-fawn.vercel.app/judge and click **Run on Testnet** across Stages `01` to `04` to execute live, self-healing Protocol 30 transactions and inspect real Stellar Expert receipts.
 
+![Sluice 24/7 Instant RWA Exit UI](docs/assets/sluice-preview.png)
+
 ## The problem
 
-Institutional RWA holders on Stellar ($3.5B-$4.9B market) face a daily exit trap. Primary issuer redemptions settle on `T+1` to `T+3` bank wires, while instant exits on shallow Stellar DEX pools such as Aquarius inflict a `-10.3%` price impact (`-$11,862` slippage loss on a `100,000 USDY` exit). The root cause is structural: constant-product AMMs force liquidity providers to park idle capital 24/7, leaving only `$8.7M` in thin pool depth. This liquidity crunch peaks during evenings and weekends, when Meridian 2026 data shows over `40%` of Spiko tokenized T-bill redemptions occur.
+Institutional RWA holders on Stellar ($3.5B-$4.9B market) face a daily exit trap. Primary issuer redemptions settle on `T+1` to `T+3` bank wires, while instant exits on shallow Stellar DEX pools such as Aquarius inflict a `-10.3%` price impact (`-$11,862` slippage loss on a `100,000 USDY` exit). The root cause is structural: constant-product AMMs force liquidity providers to park idle capital 24/7, leaving only `$8.7M` in thin pool depth. This crunch peaks during evenings and weekends, when Meridian 2026 data shows over `40%` of Spiko tokenized T-bill redemptions occur.
 
 Thin spot pools also create an oracle failure mode. As demonstrated by the `$10.2M-$10.97M` YieldBlox oracle incident in February 2026, pricing RWA liquidations from a single shallow market allows one transaction to distort the reference price and drain escrow value.
 
@@ -23,9 +25,9 @@ Finally, regulated Stellar RWAs such as Ondo USDY (`$537.86M` market cap, `AUTH_
 
 Sluice resolves each failure mode 1-to-1 using two Protocol 30 smart contracts (`price-adapter` and `sluice-settlement`):
 
-- **Just-In-Time Dutch Auction (`0.5% -> 8.0%` discount, `$0` parked USDC):** Instead of locking idle LP capital in an AMM, sellers escrow `mockUSDY` and open a linear Dutch Auction starting at a `0.50%` discount (`9950 bps`, costing `-$578` on `$100k` and saving `~$11,284` vs. Aquarius) down to a hard `8.00%` floor (`9200 bps`). Competing LPs stop the auction early near `0.50%` and settle directly in 1 atomic transaction (~5 seconds), while the contract holds `$0` parked USDC.
-- **Dual-Oracle Price Guard (Reflector + Chainlink):** `price-adapter` reads Reflector SEP-40 (14dp) and Chainlink Proxy (18dp), normalizes both to 7-decimal Stellar stroops, and halts quotes automatically if either feed is older than `90,000s` or if cross-oracle spread exceeds `150 bps`.
-- **2-Layer Clawback Safety Lock (`Actual Vault Balance >= Owed to Sellers`):** Layer 1 checks real SAC balance inline before every mutation (`ReserveDeficitDetected`). Layer 2 exposes permissionless `reconcile_and_trip()` so any observer can freeze the protocol in 1 block (`ProtocolFrozen #2`) and lock reopening (`resume_after_reconciliation`) until `Actual Vault Balance` returns to 100% of `Owed to Sellers`.
+- **Just-In-Time Dutch Auction (`0.5% -> 8.0%` discount, `$0` parked USDC):** Sellers escrow RWA tokens into a linear Dutch Auction starting at `0.50%` discount (`9950 bps`, costing `-$578` on `$100k` and saving `~$11,284` vs. Aquarius) down to a hard `8.00%` floor (`9200 bps`). Competing LPs stop the auction early and settle directly in 1 atomic transaction (~5 seconds) with zero idle pool capital.
+- **Dual-Oracle Price Guard (Reflector + Chainlink):** Normalizes Reflector SEP-40 (`14dp`) and Chainlink Proxy (`18dp`) to `7dp` Stellar stroops and pauses quotes if either feed is older than `90,000s` or diverges by more than `150 bps`.
+- **2-Layer Clawback Safety Lock (`Actual Vault Balance >= Owed to Sellers`):** Inline solvency checks block mutations on any deficit (`ReserveDeficitDetected`), and permissionless `reconcile_and_trip()` freezes the protocol in 1 block (`ProtocolFrozen #2`) until reserves return to 100%.
 
 ## Who it is for
 
@@ -37,10 +39,25 @@ Sluice resolves each failure mode 1-to-1 using two Protocol 30 smart contracts (
 
 ## How it works
 
-1. **Quote.** `price-adapter` reads Reflector SEP-40 (14dp) and Chainlink Proxy (18dp), normalizes both to 7dp stroops, and enforces `staleness <= 90,000s` and `spread <= 150 bps`. Quotes pause automatically if either guard trips.
-2. **Escrow.** A seller calls `open_exit(seller, rwa_amount, duration_secs)` on `sluice-settlement`, locking `mockUSDY` into the vault and incrementing `Owed to Sellers` (`recorded_rwa_balance`). The exit discount starts at `0.50%` (`9950 bps`) and decays linearly to the `8.00%` floor (`9200 bps`).
-3. **Settle.** An allowlisted buyer calls `fill_exit(order_id, taker, max_quote_amount)` in 1 atomic transaction. To prevent Soroban auth-tree drift during live decay (`a280c3b`), the contract pulls `max_quote_amount` in USDC, forwards the exact ledger-time `quote_amount` to the seller, refunds any surplus back to the taker, and transfers `mockUSDY` to the taker.
-4. **Guard.** Before any state change, `sluice-settlement` verifies `Actual Vault Balance >= Owed to Sellers`. If an issuer pulls tokens via L1 SAC `clawback`, anyone can call `reconcile_and_trip()` to freeze the protocol until reserves are replenished and `resume_after_reconciliation()` proves 100% vault solvency on-chain.
+1. **Quote.** `price-adapter` validates dual-oracle consensus across Reflector and Chainlink and returns a single `7dp` reference price (or halts quotes on staleness/spread violations).
+2. **Escrow.** A seller calls `open_exit(seller, rwa_amount, duration_secs)` on `sluice-settlement`, locking `mockUSDY` into the vault and incrementing `Owed to Sellers` (`recorded_rwa_balance`).
+3. **Settle.** A buyer calls `fill_exit(order_id, taker, max_quote_amount)` in 1 atomic transaction. To prevent Soroban auth-tree drift during live decay (`a280c3b`), the contract pulls `max_quote_amount` in USDC, forwards the exact ledger-time `quote_amount` to the seller, refunds any surplus to the taker, and delivers `mockUSDY` to the taker.
+4. **Guard.** Every mutation checks real SAC balance against `recorded_rwa_balance`. After an L1 issuer `clawback`, anyone can call `reconcile_and_trip()` to freeze the protocol until the deficit is replenished and `resume_after_reconciliation()` proves 100% vault solvency on-chain.
+
+```mermaid
+flowchart LR
+  seller["Seller (USDY)"] -->|"open_exit"| settlement["sluice-settlement (Dutch Auction 0.5% to 8.0%, $0 parked USDC)"]
+  lp["LP / Solver (USDC, 1-tx atomic)"] -->|"fill_exit"| settlement
+  settlement -->|"exact USDC"| seller
+  settlement -->|"USDY + surplus refund"| lp
+  oracles["Reflector + Chainlink"] --> adapter["price-adapter (Dual-Oracle Guard)"]
+  adapter -->|"7dp consensus price"| settlement
+  clawback["Issuer SAC Clawback"] --> check{"Actual Vault < Owed?"}
+  check -->|"Yes (reconcile_and_trip)"| frozen["AUTO-FREEZE (Frozen)"]
+  frozen -->|"replenish + resume"| reopen["Deficit Covered -> Active"]
+```
+
+Full sequence diagram & contract internals: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 > Invariant: `Actual Vault Balance (actual_rwa_balance) >= Owed to Sellers (recorded_rwa_balance)` must hold for the protocol to remain `Active`.
 
@@ -122,5 +139,6 @@ See [apps/web/.env.example](apps/web/.env.example). No secrets are committed to 
 | [docs/SECURITY.md](docs/SECURITY.md) | Threat model, mitigations, auth-tree jitter fix (`a280c3b`), secret isolation, and 11-test Red-Green suite |
 | [docs/LIMITS.md](docs/LIMITS.md) | Honest technical boundaries, Testnet oracle feed substitution, asset group scope, and unaudited status |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Structured 2 to 2.5 minute walkthrough script across `/`, `/app`, `/judge`, and `/stats` |
+| [apps/web/ASSETS.md](apps/web/ASSETS.md) | Token, protocol, and brand asset inventory and attribution |
 | [AI_USAGE.md](AI_USAGE.md) | AI development disclosure and zero-generative-media attestation |
 | [LICENSE](LICENSE) | MIT License |
