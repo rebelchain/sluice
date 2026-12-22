@@ -44,7 +44,7 @@ export function SettlementDiagram() {
           open_exit()
         </text>
         <text x="28" y="98" fontSize="11.5" fill="var(--ink-secondary)">
-          Escrows mockUSDY · 9950→9200 bps
+          Escrows mockUSDY · 0.5%→8.0% disc.
         </text>
 
         {/* Center Node: Sluice Settlement */}
@@ -68,7 +68,7 @@ export function SettlementDiagram() {
           Pulls max_quote_amount · Refunds surplus
         </text>
         <text x="350" y="110" fontSize="11" fill="var(--ink-dim)" className="font-mono">
-          Layer 1: inline actual &gt;= recorded
+          Layer 1: Vault Balance &gt;= Owed
         </text>
 
         {/* Right Node: Taker / LP */}
@@ -89,7 +89,7 @@ export function SettlementDiagram() {
           Direct USDC ↔ RWA
         </text>
         <text x="728" y="98" fontSize="11.5" fill="var(--ink-secondary)">
-          Receives mockUSDY · Zero AMM impact
+          $0 parked USDC · Zero AMM impact
         </text>
 
         {/* Arrows Top Row */}
@@ -156,7 +156,7 @@ export function SettlementDiagram() {
           Permissionless reconcile_and_trip() &amp; Solvency Gate
         </text>
         <text x="516" y="234" fontSize="11.5" fill="var(--ink-secondary)">
-          Freezes on L1 clawback deficit; resume requires actual &gt;= recorded
+          Freezes on L1 clawback; reopens only at 100% vault balance
         </text>
 
         {/* Vertical connector lines */}
@@ -178,7 +178,7 @@ export function SettlementDiagram() {
             open_exit()
           </p>
           <p className="tabular-nums mt-0.5 text-[12px]" style={{ color: "var(--ink-secondary)" }}>
-            Escrows mockUSDY · 9950→9200 bps · Receives exact USDC
+            Escrows mockUSDY · 0.5%→8.0% discount (9950→9200 bps) · Receives exact USDC
           </p>
         </div>
 
@@ -199,7 +199,7 @@ export function SettlementDiagram() {
             Pulls max_quote_amount, forwards exact USDC, refunds surplus
           </p>
           <p className="mt-1 font-mono text-[11px]" style={{ color: "var(--ink-dim)" }}>
-            Layer 1: inline actual &gt;= recorded
+            Layer 1: Actual Vault Balance &gt;= Owed to Sellers
           </p>
         </div>
 
@@ -215,7 +215,7 @@ export function SettlementDiagram() {
             Direct USDC ↔ RWA
           </p>
           <p className="mt-0.5 text-[12px]" style={{ color: "var(--ink-secondary)" }}>
-            Sends max USDC · Receives mockUSDY + surplus refund
+            $0 parked USDC · Sends max USDC · Receives mockUSDY + surplus refund
           </p>
         </div>
 

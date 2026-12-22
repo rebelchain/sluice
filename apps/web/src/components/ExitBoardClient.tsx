@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   ExternalLink,
   Loader2,
@@ -281,11 +283,11 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
         <div>
           <div className="flex items-center gap-2.5">
             <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">Live Exit Board · Soroban Protocol 30</span>
+            <span className="sluice-eyebrow">24/7 Live Exit Board · Soroban Protocol 30</span>
           </div>
           <h1 className="mt-2.5 text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.08] tracking-[-0.025em]">
             <span className="font-light" style={{ color: "var(--ink-dim)" }}>
-              Weekend RWA exit desk.{" "}
+              24/7 instant RWA exit desk.{" "}
             </span>
             <span className="font-medium" style={{ color: "var(--ink)" }}>
               1-tx atomic Dutch Auction.
@@ -338,6 +340,32 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
         oracleConfig={snapshot.oracleConfig}
         nowSecs={nowSecs}
       />
+
+      {/* Zero-Wallet Sea-Mist Callout for Judges & Visitors */}
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] px-4 py-3 sm:px-5"
+        style={{
+          backgroundColor: "var(--surface-subtle)",
+          border: "1px solid var(--line)",
+        }}
+      >
+        <p className="text-[13px] leading-[1.5]" style={{ color: "var(--ink)" }}>
+          <strong>No Testnet mockUSDY in your wallet?</strong> Test the full live 4-step protocol
+          flow with zero wallet on{" "}
+          <code className="font-mono text-[12px]">/judge</code>.
+        </p>
+        <Link
+          href="/judge"
+          className="sluice-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-full px-4 py-1.5 text-[12px] font-medium whitespace-nowrap"
+          style={{
+            backgroundColor: "var(--action-bg)",
+            color: "var(--action-ink)",
+          }}
+        >
+          <span>Open Judge Tour</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      </div>
 
       {/* Interactive 2-Column Stage-and-Preview Split */}
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -446,8 +474,8 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                           label={
                             order.status === "Open"
                               ? liveQuote.atFloor
-                                ? `Floor ${order.floorBps} bps`
-                                : `Auction Live · ${liveQuote.discountBps} bps`
+                                ? `8.00% Floor (${order.floorBps} bps)`
+                                : `${((10_000 - liveQuote.discountBps) / 100).toFixed(2)}% Disc. · ${liveQuote.discountBps} bps`
                               : order.status
                           }
                         />
@@ -543,15 +571,21 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                 </div>
                 <div className="mt-2.5 grid grid-cols-2 gap-3 text-[13px]">
                   <div>
-                    <p style={{ color: "var(--ink-dim)" }}>Actual SAC Balance</p>
+                    <p style={{ color: "var(--ink-dim)" }}>Actual Vault Balance</p>
                     <p className="tabular-nums font-medium mt-0.5" style={{ color: "var(--ink)" }}>
                       {formatStroops(snapshot.protocolState.actualRwaBalance, 4)} mockUSDY
                     </p>
+                    <p className="font-mono text-[10.5px]" style={{ color: "var(--ink-dim)" }}>
+                      actual_rwa_balance
+                    </p>
                   </div>
                   <div className="text-right">
-                    <p style={{ color: "var(--ink-dim)" }}>Recorded Liability</p>
+                    <p style={{ color: "var(--ink-dim)" }}>Owed to Sellers</p>
                     <p className="tabular-nums font-medium mt-0.5" style={{ color: "var(--ink)" }}>
                       {formatStroops(snapshot.protocolState.recordedRwaBalance, 4)} mockUSDY
+                    </p>
+                    <p className="font-mono text-[10.5px]" style={{ color: "var(--ink-dim)" }}>
+                      recorded_rwa_balance
                     </p>
                   </div>
                 </div>
@@ -572,7 +606,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
               }}
             >
               <div>
-                <p className="sluice-eyebrow">Create Weekend Exit Order</p>
+                <p className="sluice-eyebrow">Create 24/7 Instant Exit Order</p>
                 <h2
                   className="mt-1 text-[20px] font-medium tracking-[-0.02em]"
                   style={{ color: "var(--ink)" }}
@@ -580,8 +614,8 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                   Escrow mockUSDY for Dutch Auction
                 </h2>
                 <p className="mt-1 text-[13px]" style={{ color: "var(--ink-secondary)" }}>
-                  Escrows your mockUSDY into sluice-settlement and starts linear decay from 9950
-                  bps to 9200 bps.
+                  Escrows your mockUSDY into sluice-settlement and starts a 0.50% → 8.00% discount
+                  Dutch Auction (9950 → 9200 bps).
                 </p>
               </div>
 
@@ -850,6 +884,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                 </div>
 
                 {/* Live Valuation Readout */}
+                <div className="space-y-2.5">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div
                     className="rounded-[10px] p-4"
@@ -858,16 +893,16 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                       border: "1px solid var(--line)",
                     }}
                   >
-                    <p className="sluice-eyebrow">Live Discount</p>
+                    <p className="sluice-eyebrow">Current Exit Discount</p>
                     <p
                       className="tabular-nums mt-1.5 text-[clamp(1.5rem,2.2vw,1.875rem)] font-medium leading-[1.1]"
                       style={{ color: "var(--accent)" }}
                     >
-                      {selectedQuote.discountBps} <span className="text-[14px]">bps</span>
+                      {((10_000 - selectedQuote.discountBps) / 100).toFixed(2)}%
                     </p>
                     <p className="tabular-nums mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-                      {formatBpsAsPercent(selectedQuote.discountBps)} (
-                      {formatDiscountFromPar(selectedQuote.discountBps)} vs par)
+                      {selectedQuote.discountBps} bps ({formatBpsAsPercent(selectedQuote.discountBps)}{" "}
+                      of oracle · {formatDiscountFromPar(selectedQuote.discountBps)})
                     </p>
                   </div>
 
@@ -908,6 +943,11 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                       USDC to seller (1-tx)
                     </p>
                   </div>
+                </div>
+                <p className="text-[12.5px] leading-[1.5]" style={{ color: "var(--ink-secondary)" }}>
+                  LP competition stops the auction early near 0.50% discount (9950 bps); the 8.00%
+                  floor (9200 bps) is the maximum seller protection cap.
+                </p>
                 </div>
 
                 {/* Live 2px Terracotta Progress Bar */}
