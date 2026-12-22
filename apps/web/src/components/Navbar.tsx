@@ -38,22 +38,33 @@ export function Navbar() {
             className="flex min-h-[44px] md:min-h-0 items-center gap-2 text-[15px] font-medium tracking-[-0.02em] whitespace-nowrap"
             style={{ color: "var(--nav-ink)" }}
           >
-            <span
-              className="inline-block h-2.5 w-2.5 rounded-[3px]"
-              style={{ backgroundColor: "var(--accent)" }}
-              aria-hidden="true"
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/sluice-mark.svg"
+              alt=""
+              width={20}
+              height={20}
+              className="h-5 w-5 rounded-[5px] shrink-0"
             />
             <span>Sluice</span>
           </Link>
           <span
-            className="tabular-nums rounded-full px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.12em] uppercase whitespace-nowrap"
+            className="tabular-nums inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.12em] uppercase whitespace-nowrap"
             style={{
               backgroundColor: "var(--nav-chip-bg)",
               color: "var(--nav-ink-muted)",
               border: "1px solid rgba(242, 238, 232, 0.14)",
             }}
           >
-            TESTNET · P30
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/protocols/stellar.svg"
+              alt=""
+              width={11}
+              height={11}
+              className="h-[11px] w-[11px] shrink-0"
+            />
+            <span>TESTNET · P30</span>
           </span>
         </div>
 

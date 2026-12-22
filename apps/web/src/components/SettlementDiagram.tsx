@@ -1,3 +1,5 @@
+import { TokenIcon } from "./TokenIcon";
+
 export function SettlementDiagram() {
   return (
     <div
@@ -11,11 +13,11 @@ export function SettlementDiagram() {
         <div className="flex items-center gap-2.5">
           <span className="sluice-tick" aria-hidden="true" />
           <span className="sluice-eyebrow">
-            Architecture · 1-Tx Atomic Settlement &amp; 2-Layer Clawback Guard
+            Settlement Flow · 1-Tx Direct Swap &amp; 2-Layer Clawback Lock
           </span>
         </div>
         <span className="font-mono text-[11px]" style={{ color: "var(--ink-dim)" }}>
-          Soroban Protocol 30 · Zero Intermediary Custody
+          Soroban Protocol 30 · $0 Parked USDC
         </span>
       </div>
 
@@ -37,14 +39,15 @@ export function SettlementDiagram() {
           stroke="var(--line-strong)"
           strokeWidth="1.2"
         />
-        <text x="28" y="48" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.4" fontWeight="500">
-          RWA HOLDER (SELLER)
+        <image href="/tokens/usdy.png" x="28" y="36" width="20" height="20" />
+        <text x="54" y="50" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.4" fontWeight="500">
+          EXIT SELLER (RWA)
         </text>
-        <text x="28" y="74" fontSize="15" fill="var(--ink)" fontWeight="500">
+        <text x="28" y="76" fontSize="15" fill="var(--ink)" fontWeight="500">
           open_exit()
         </text>
         <text x="28" y="98" fontSize="11.5" fill="var(--ink-secondary)">
-          Escrows mockUSDY · 0.5%→8.0% disc.
+          Escrows USDY · 0.5%→8.0% disc.
         </text>
 
         {/* Center Node: Sluice Settlement */}
@@ -58,14 +61,15 @@ export function SettlementDiagram() {
           stroke="var(--accent)"
           strokeWidth="1.8"
         />
-        <text x="350" y="42" fontSize="10" fill="var(--accent-text)" letterSpacing="1.4" fontWeight="600">
-          SLUICE-SETTLEMENT CONTRACT
+        <image href="/brand/sluice-mark.svg" x="350" y="28" width="20" height="20" />
+        <text x="376" y="42" fontSize="10" fill="var(--accent-text)" letterSpacing="1.4" fontWeight="600">
+          SLUICE-SETTLEMENT
         </text>
         <text x="350" y="68" fontSize="15" fill="var(--ink)" fontWeight="500">
           1-Tx Atomic fill_exit()
         </text>
         <text x="350" y="90" fontSize="11.5" fill="var(--ink-secondary)">
-          Pulls max_quote_amount · Refunds surplus
+          Pulls max_quote · Refunds surplus
         </text>
         <text x="350" y="110" fontSize="11" fill="var(--ink-dim)" className="font-mono">
           Layer 1: Vault Balance &gt;= Owed
@@ -82,10 +86,11 @@ export function SettlementDiagram() {
           stroke="var(--line-strong)"
           strokeWidth="1.2"
         />
-        <text x="728" y="48" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.4" fontWeight="500">
-          LIQUIDITY TAKER (LP)
+        <image href="/tokens/usdc.svg" x="728" y="36" width="20" height="20" />
+        <text x="754" y="50" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.4" fontWeight="500">
+          INSTANT BUYER (LP)
         </text>
-        <text x="728" y="74" fontSize="15" fill="var(--ink)" fontWeight="500">
+        <text x="728" y="76" fontSize="15" fill="var(--ink)" fontWeight="500">
           Direct USDC ↔ RWA
         </text>
         <text x="728" y="98" fontSize="11.5" fill="var(--ink-secondary)">
@@ -128,7 +133,9 @@ export function SettlementDiagram() {
           stroke="var(--line)"
           strokeWidth="1.2"
         />
-        <text x="28" y="190" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.4" fontWeight="500">
+        <image href="/protocols/reflector.png" x="28" y="176" width="18" height="18" />
+        <image href="/protocols/chainlink.svg" x="50" y="176" width="18" height="18" />
+        <text x="76" y="190" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.4" fontWeight="500">
           DUAL-ORACLE PRICE ADAPTER
         </text>
         <text x="28" y="214" fontSize="14" fill="var(--ink)" fontWeight="500">
@@ -173,12 +180,15 @@ export function SettlementDiagram() {
             border: "1px solid var(--line-strong)",
           }}
         >
-          <p className="sluice-eyebrow">RWA Holder (Seller)</p>
+          <div className="flex items-center gap-2">
+            <TokenIcon asset="usdy" size="xs" roundedFull />
+            <p className="sluice-eyebrow">Exit Seller (RWA)</p>
+          </div>
           <p className="mt-1 text-[14px] font-medium" style={{ color: "var(--ink)" }}>
             open_exit()
           </p>
           <p className="tabular-nums mt-0.5 text-[12px]" style={{ color: "var(--ink-secondary)" }}>
-            Escrows mockUSDY · 0.5%→8.0% discount (9950→9200 bps) · Receives exact USDC
+            Escrows mockUSDY · 0.5%→8.0% discount · Receives exact USDC
           </p>
         </div>
 
@@ -189,9 +199,12 @@ export function SettlementDiagram() {
             border: "1.5px solid var(--accent)",
           }}
         >
-          <p className="sluice-eyebrow" style={{ color: "var(--accent-text)" }}>
-            Sluice-Settlement Contract
-          </p>
+          <div className="flex items-center gap-2">
+            <TokenIcon asset="sluice" size="xs" />
+            <p className="sluice-eyebrow" style={{ color: "var(--accent-text)" }}>
+              Sluice-Settlement
+            </p>
+          </div>
           <p className="mt-1 text-[14px] font-medium" style={{ color: "var(--ink)" }}>
             1-Tx Atomic fill_exit()
           </p>
@@ -210,7 +223,10 @@ export function SettlementDiagram() {
             border: "1px solid var(--line-strong)",
           }}
         >
-          <p className="sluice-eyebrow">Liquidity Taker (LP)</p>
+          <div className="flex items-center gap-2">
+            <TokenIcon asset="usdc" size="xs" roundedFull />
+            <p className="sluice-eyebrow">Instant Buyer (LP)</p>
+          </div>
           <p className="mt-1 text-[14px] font-medium" style={{ color: "var(--ink)" }}>
             Direct USDC ↔ RWA
           </p>
@@ -226,7 +242,11 @@ export function SettlementDiagram() {
             border: "1px solid var(--line)",
           }}
         >
-          <p className="sluice-eyebrow">Dual-Oracle Price Adapter</p>
+          <div className="flex items-center gap-1.5">
+            <TokenIcon asset="reflector" size="xs" />
+            <TokenIcon asset="chainlink" size="xs" />
+            <p className="sluice-eyebrow">Dual-Oracle Price Adapter</p>
+          </div>
           <p className="mt-1 text-[13px] font-medium" style={{ color: "var(--ink)" }}>
             Reflector (14dp) + Chainlink (18dp) → 7dp
           </p>
@@ -249,7 +269,7 @@ export function SettlementDiagram() {
             Permissionless reconcile_and_trip() &amp; Solvency Gate
           </p>
           <p className="mt-0.5 text-[12px]" style={{ color: "var(--ink-secondary)" }}>
-            Freezes on L1 clawback deficit; resume requires actual &gt;= recorded
+            Freezes on L1 clawback; reopens only at 100% vault balance
           </p>
         </div>
       </div>

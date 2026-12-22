@@ -1,524 +1,485 @@
 import Link from "next/link";
-import { ArrowRight, Play, ShieldCheck } from "lucide-react";
+import { ArrowRight, ChevronDown, Play } from "lucide-react";
 import { readExitBoardSnapshot } from "@/lib/stellar";
-import { formatStroops, formatUsdFromStroops } from "@/lib/format";
+import { formatUsdFromStroops } from "@/lib/format";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SettlementDiagram } from "@/components/SettlementDiagram";
+import { ExitSimulator } from "@/components/ExitSimulator";
+import { TokenIcon, type AssetKey } from "@/components/TokenIcon";
 
 export const dynamic = "force-dynamic";
 
-const PROBLEMS = [
+const HERO_TILES: ReadonlyArray<{
+  asset: AssetKey;
+  title: string;
+  caption: string;
+}> = [
+  { asset: "usdy", title: "Ondo USDY", caption: "Escrowed RWA (mockUSDY)" },
+  { asset: "usdc", title: "Circle USDC", caption: "1-Tx Settlement Asset" },
+  { asset: "stellar", title: "Stellar P30", caption: "~5s Atomic Finality" },
+  { asset: "reflector", title: "Reflector", caption: "SEP-40 14dp Oracle" },
+  { asset: "chainlink", title: "Chainlink", caption: "18dp Reference Feed" },
+];
+
+const HOW_IT_WORKS_STEPS = [
   {
     index: "01",
-    title: "Slow issuer redemptions vs. -10.3% daily DEX loss",
-    metric: "$3.5B–$4.9B RWA market · -$11,862 per $100k exit",
-    why: "AMMs force LPs to park idle capital 24/7, leaving only $8.7M in thin liquidity. Every day you choose between T+1–T+3 bank wires or -10.3% Aquarius slippage (peaking on evenings & weekends, where Meridian 2026 shows >40% of Spiko redemptions occur).",
+    title: "Open Exit",
+    detail:
+      "Lock your RWA token into sluice-settlement to open a 0.5% → 8.0% Dutch Auction anchored to dual oracles.",
   },
   {
     index: "02",
-    title: "Thin-DEX oracle manipulation",
-    metric: "$10.2M–$10.97M YieldBlox incident (Feb 2026)",
-    why: "Pricing RWA liquidations from a single thin spot market lets attackers move the quote cheaply and drain escrow value.",
+    title: "LP Fills",
+    detail:
+      "Competing buyers fill in 1 atomic transaction (~5s), forwarding exact USDC straight to your wallet.",
   },
   {
     index: "03",
-    title: "Silent insolvency after L1 issuer clawback",
-    metric: "$537.86M Ondo USDY · AUTH_CLAWBACK_ENABLED",
-    why: "Regulated Stellar assets let issuers pull tokens directly from smart contracts. Standard DeFi vaults never check real SAC balances, so orders keep settling against missing reserves.",
+    title: "Clawback Guard",
+    detail:
+      "If an issuer executes an L1 SAC clawback, a 2-layer safety lock freezes trades until vault solvency returns to 100%.",
+  },
+  {
+    index: "04",
+    title: "Zero Debt",
+    detail:
+      "Clean T+0 exit with $0 parked USDC, zero borrow interest, and zero liquidation cascades.",
   },
 ] as const;
 
-const SOLUTIONS = [
+const SUPPORTED_ASSETS: ReadonlyArray<{
+  asset: AssetKey;
+  symbol: string;
+  issuer: string;
+  status: string;
+  live?: boolean;
+  detail: string;
+}> = [
   {
-    index: "01",
-    title: "Just-In-Time Dutch Auction",
-    spec: "0.5% → 8.0% discount (9950 → 9200 bps floor) · $0 parked USDC",
-    detail:
-      "Exits settle in 1 atomic transaction in ~5 seconds. Competing LPs stop the auction early near 0.5% discount, while the 8.0% floor caps worst-case slippage.",
+    asset: "usdy",
+    symbol: "USDY",
+    issuer: "Ondo Finance",
+    status: "Live on Testnet as mockUSDY",
+    live: true,
+    detail: "Tokenized US Treasuries ($537.86M global) with L1 SAC clawback compliance.",
   },
   {
-    index: "02",
-    title: "Dual-Oracle Price Guard",
-    spec: "Reflector SEP-40 + Chainlink Proxy · ≤ 150 bps spread",
-    detail:
-      "Normalizes 14dp and 18dp external feeds into 7dp Stellar stroops and halts quotes automatically if feeds diverge > 150 bps or go stale > 90,000s.",
+    asset: "usdc",
+    symbol: "USDC",
+    issuer: "Circle",
+    status: "Settlement Asset",
+    live: true,
+    detail: "Direct 1-tx atomic payout currency on Stellar with $0 idle vault custody.",
   },
   {
-    index: "03",
-    title: "2-Layer Clawback Safety Lock",
-    spec: "Actual Vault Balance ≥ Owed to Sellers",
-    detail:
-      "Inline checks block trades on any shortfall, and anyone can call reconcile_and_trip() to freeze the protocol until reserves return to 100%.",
+    asset: "ustry",
+    symbol: "USTRY",
+    issuer: "Etherfuse",
+    status: "Mainnet Group A · $12.05M",
+    detail: "US Treasury Stablebond on Stellar compatible with permissionless SAC escrow.",
   },
-] as const;
+  {
+    asset: "cetes",
+    symbol: "CETES",
+    issuer: "Etherfuse",
+    status: "Mainnet Group A · $3.7M",
+    detail: "Mexican sovereign T-bill Stablebond transferable across Group A liquidity desks.",
+  },
+  {
+    asset: "dejaaa",
+    symbol: "deJAAA",
+    issuer: "Centrifuge",
+    status: "Mainnet Group A · ~$8.4M",
+    detail: "Janus Henderson AAA CLO token targeted for Mainnet RWA NAV adapter rollout.",
+  },
+];
 
-const PERSONAS = [
+const FAQ_ITEMS = [
   {
-    role: "Exit Sellers",
-    subtitle: "Tokenized RWA holders",
-    detail:
-      "Convert regulated RWAs to USDC in 5 seconds, 24/7 — without waiting T+1–T+3 for bank rails or losing 10% to thin AMMs.",
+    q: "Why not just swap on a DEX or AMM?",
+    a: "Constant-product AMMs force LPs to park idle capital 24/7, leaving only ~$8.7M in shallow Stellar RWA liquidity. Exiting 100,000 USDY on Aquarius loses -$11,862 (-10.3% price impact), whereas Sluice starts at a 0.50% discount (-$578) with $0 parked USDC.",
   },
   {
-    role: "Instant Buyers / Solvers",
-    subtitle: "Market Makers & institutional LPs",
-    detail:
-      "Capture 0.5%–8.0% Dutch Auction spreads atomically with $0 parked USDC and zero impermanent loss.",
+    q: "How do LPs fill orders at 2 AM or on weekends?",
+    a: "Meridian 2026 data shows >40% of Spiko T-bill redemptions happen on evenings and weekends when bank wires are closed. Because Sluice requires $0 parked pool capital, market makers keep capital productive elsewhere and fill orders just-in-time in 1 atomic Soroban transaction.",
   },
   {
-    role: "RWA Issuers",
-    subtitle: "Compliance-first asset issuers",
-    detail:
-      "Deliver 24/7 secondary liquidity for holders while keeping full Layer-1 SAC clawback authority and provable vault solvency.",
+    q: "What happens if an issuer claws back USDY from the contract?",
+    a: "Regulated Stellar RWAs enable AUTH_CLAWBACK_ENABLED at Layer 1. Sluice checks Actual Vault Balance >= Owed to Sellers inline on every trade, and anyone can call reconcile_and_trip() to freeze the protocol in 1 block until the shortfall is replenished to 100%.",
+  },
+  {
+    q: "Why dual oracles (Reflector + Chainlink)?",
+    a: "Pricing exits from a single thin spot DEX invites manipulation (such as the $10.2M–$10.97M YieldBlox incident in Feb 2026). Sluice normalizes Reflector SEP-40 (14dp) and Chainlink Proxy (18dp) to 7dp and halts quotes if feeds diverge > 150 bps or go stale > 90,000s.",
+  },
+  {
+    q: "What is live on Testnet today vs. Roadmap?",
+    a: "Both Soroban Protocol 30 contracts, dual-oracle USDC/USD validation, clawback-enabled mockUSDY settlement, and the 4-stage zero-wallet Judge Tour (/judge) are 100% live on Stellar Testnet. Open-source LP Solver Bots, UI cancel_exit controls, and Mainnet RWA NAV feeds are next on our v2 Roadmap.",
   },
 ] as const;
 
 export default async function HomePage() {
   const snapshot = await readExitBoardSnapshot(6500);
   const isFrozen = snapshot.protocolState.status === "Frozen";
-  const actualBig = BigInt(snapshot.protocolState.actualRwaBalance);
-  const recordedBig = BigInt(snapshot.protocolState.recordedRwaBalance);
-  const reservesRatio =
-    recordedBig === 0n
-      ? "100.00%"
-      : `${((Number(actualBig) / Number(recordedBig)) * 100).toFixed(2)}%`;
+  const liveOracleUsd = snapshot.oraclePrice
+    ? formatUsdFromStroops(snapshot.oraclePrice.price, 5)
+    : "$0.99990";
 
   return (
-    <div className="sluice-container space-y-8 pt-2">
-      {/* Hero Section */}
-      <section className="space-y-6 py-4 sm:py-8">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="sluice-tick" aria-hidden="true" />
-          <span className="sluice-eyebrow">
-            Stellar Soroban Protocol 30 · 24/7 Instant RWA Exit (T+0 in 5 Seconds)
-          </span>
-          <StatusBadge
-            variant={isFrozen ? "frozen" : "active"}
-            label={isFrozen ? "Protocol Frozen" : "Active — Reserves Verified"}
-          />
+    <div className="sluice-container space-y-12 sm:space-y-16 pt-2 pb-6">
+      {/* 1. Hero Section */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center py-4 sm:py-10">
+        <div className="lg:col-span-7 space-y-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="sluice-tick" aria-hidden="true" />
+            <span className="sluice-eyebrow">Stellar Soroban Protocol 30</span>
+            <StatusBadge
+              variant={isFrozen ? "frozen" : "active"}
+              label={isFrozen ? "Protocol Frozen" : "Active — Reserves Verified"}
+            />
+          </div>
+
+          <h1 className="text-[clamp(2.25rem,4.4vw,3.625rem)] leading-[1.04] tracking-[-0.03em]">
+            <span className="block font-light" style={{ color: "var(--ink-dim)" }}>
+              24/7 Instant RWA Exit.
+            </span>
+            <span className="block font-medium mt-1" style={{ color: "var(--ink)" }}>
+              USDC in 5 seconds, not Monday.
+            </span>
+          </h1>
+
+          <p
+            className="max-w-[48ch] text-[0.95rem] leading-[1.6]"
+            style={{ color: "var(--ink-secondary)" }}
+          >
+            Skip T+1–T+3 bank wires and -10.3% thin-DEX slippage with a 1-tx Dutch Auction
+            anchored to Reflector + Chainlink dual oracles and protected by an automatic SAC
+            clawback lock.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Link
+              href="/judge"
+              className="sluice-btn inline-flex min-h-[46px] items-center gap-2 rounded-full px-6 py-2.5 text-[13.5px] font-medium"
+              style={{
+                backgroundColor: "var(--action-bg)",
+                color: "var(--action-ink)",
+              }}
+            >
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Try Live Judge Tour</span>
+            </Link>
+            <Link
+              href="/app"
+              className="sluice-btn inline-flex min-h-[46px] items-center gap-2 rounded-full px-6 py-2.5 text-[13.5px] font-medium"
+              style={{
+                backgroundColor: "var(--surface)",
+                color: "var(--ink)",
+                border: "1px solid var(--line-strong)",
+              }}
+            >
+              <span>Open Exit Desk</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
 
-        <h1 className="text-[clamp(2rem,3.6vw,3.25rem)] leading-[1.08] tracking-[-0.025em] max-w-[24ch]">
-          <span className="block font-light" style={{ color: "var(--ink-dim)" }}>
-            24/7 instant RWA exits in 5 seconds.
-          </span>
-          <span className="block font-medium" style={{ color: "var(--ink)" }}>
-            0.5%–8.0% Dutch Auction with SAC clawback protection.
-          </span>
-        </h1>
-
-        <p
-          className="max-w-[58ch] text-[0.906rem] leading-[1.6]"
-          style={{ color: "var(--ink-secondary)" }}
-        >
-          Every day, RWA holders face a broken choice: wait T+1 to T+3 for issuer wires or lose
-          -10.3% in thin Stellar DEX pools — a crunch that peaks on evenings and weekends, when
-          Meridian 2026 data shows &gt;40% of Spiko redemptions happen. Sluice settles direct 1-tx
-          USDC-for-RWA exits anchored to Reflector + Chainlink dual oracles and freezes
-          automatically on any L1 issuer clawback.
-        </p>
-
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <Link
-            href="/judge"
-            className="sluice-btn inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 py-2.5 text-[13px] font-medium"
-            style={{
-              backgroundColor: "var(--action-bg)",
-              color: "var(--action-ink)",
-            }}
-          >
-            <Play className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Launch Judge Tour</span>
-          </Link>
-          <Link
-            href="/app"
-            className="sluice-btn inline-flex min-h-[44px] items-center gap-2 rounded-full px-6 py-2.5 text-[13px] font-medium"
+        {/* Right: Tactile Token & Protocol Cluster */}
+        <div className="lg:col-span-5">
+          <div
+            className="rounded-[14px] p-4 sm:p-5 space-y-3"
             style={{
               backgroundColor: "var(--surface)",
-              color: "var(--ink)",
+              border: "1px solid var(--line-strong)",
+              boxShadow: "var(--shadow-deep)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <span className="sluice-eyebrow">Live Protocol Stack</span>
+              <span
+                className="tabular-nums font-mono text-[11px]"
+                style={{ color: "var(--ink-dim)" }}
+              >
+                Ref {liveOracleUsd} ·{" "}
+                {snapshot.oraclePrice ? `${snapshot.oraclePrice.deviationBps} bps` : "0 bps"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {HERO_TILES.map((tile, idx) => (
+                <div
+                  key={tile.asset}
+                  className={`flex items-center gap-3 rounded-[10px] p-3 ${
+                    idx === HERO_TILES.length - 1 ? "sm:col-span-2" : ""
+                  }`}
+                  style={{
+                    backgroundColor: "var(--canvas)",
+                    border: "1px solid var(--line)",
+                  }}
+                >
+                  <TokenIcon asset={tile.asset} size="lg" />
+                  <div className="min-w-0">
+                    <p
+                      className="text-[13.5px] font-medium truncate"
+                      style={{ color: "var(--ink)" }}
+                    >
+                      {tile.title}
+                    </p>
+                    <p className="text-[11.5px] truncate" style={{ color: "var(--ink-dim)" }}>
+                      {tile.caption}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Statement Band (Editorial Inline-Icon Sentence) */}
+      <section
+        aria-label="Product statement"
+        className="rounded-[14px] px-5 py-7 sm:px-9 sm:py-10"
+        style={{
+          backgroundColor: "var(--surface)",
+          border: "1px solid var(--line)",
+        }}
+      >
+        <p
+          className="text-[clamp(1.25rem,2.3vw,1.875rem)] font-normal leading-[1.35] tracking-[-0.02em]"
+          style={{ color: "var(--ink)" }}
+        >
+          Sluice{" "}
+          <span
+            className="inline-flex items-center gap-1.5 align-middle rounded-full px-2.5 py-0.5 text-[0.82em] font-medium mx-0.5"
+            style={{
+              backgroundColor: "var(--canvas)",
               border: "1px solid var(--line-strong)",
             }}
           >
-            <span>Open Live Exit Desk</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <Link
-            href="/stats"
-            className="sluice-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-medium"
-            style={{ color: "var(--ink-secondary)" }}
-          >
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            <span>Verify Reserves</span>
-          </Link>
-        </div>
-      </section>
-
-      {/* Sea-Mist Callout: Empirical Slippage Comparison */}
-      <section
-        aria-label="Instant exit slippage comparison"
-        className="rounded-[14px] p-5 sm:p-8"
-        style={{
-          backgroundColor: "var(--surface-subtle)",
-          border: "1px solid var(--line)",
-        }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-          <div className="flex items-center gap-2.5">
-            <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">
-              Empirical Benchmark · 100,000 USDY Instant Exit (24/7)
-            </span>
-          </div>
+            <TokenIcon asset="sluice" size="xs" />
+            <span>P30</span>
+          </span>{" "}
+          turns idle Treasury tokens{" "}
           <span
-            className="tabular-nums rounded-full px-3 py-1 text-[12px] font-medium"
+            className="inline-flex items-center gap-1.5 align-middle rounded-full px-2.5 py-0.5 text-[0.82em] font-medium mx-0.5"
             style={{
-              backgroundColor: "var(--status-active-bg)",
-              color: "var(--status-active)",
-              border: "1px solid var(--status-active-border)",
+              backgroundColor: "var(--canvas)",
+              border: "1px solid var(--line-strong)",
             }}
           >
-            Saves ~$11,284 per $100k exit
+            <TokenIcon asset="usdy" size="xs" roundedFull />
+            <span>USDY</span>
+          </span>{" "}
+          into instant{" "}
+          <span
+            className="inline-flex items-center gap-1.5 align-middle rounded-full px-2.5 py-0.5 text-[0.82em] font-medium mx-0.5"
+            style={{
+              backgroundColor: "var(--canvas)",
+              border: "1px solid var(--line-strong)",
+            }}
+          >
+            <TokenIcon asset="usdc" size="xs" roundedFull />
+            <span>USDC</span>
+          </span>{" "}
+          in 5 seconds{" "}
+          <span style={{ color: "var(--ink-dim)" }}>
+            without AMM slippage or hidden clawback risk.
           </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Aquarius AMM Baseline */}
-          <div
-            className="rounded-[12px] p-5"
-            style={{
-              backgroundColor: "var(--surface)",
-              border: "1px solid var(--line)",
-            }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="sluice-eyebrow">Aquarius Thin AMM</span>
-              <span
-                className="tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-medium"
-                style={{
-                  backgroundColor: "var(--status-frozen-bg)",
-                  color: "var(--status-frozen)",
-                  border: "1px solid var(--status-frozen-border)",
-                }}
-              >
-                -10.3% Price Impact
-              </span>
-            </div>
-            <p
-              className="tabular-nums mt-3 text-[clamp(1.625rem,2.4vw,2.125rem)] font-medium leading-[1.1] tracking-[-0.02em]"
-              style={{ color: "var(--status-frozen)" }}
-            >
-              -$11,862 <span className="text-[14px] font-normal">slippage loss</span>
-            </p>
-            <p className="mt-2 text-[13px] leading-[1.55]" style={{ color: "var(--ink-secondary)" }}>
-              Selling 100,000 USDY into shallow $8.7M constant-product liquidity drains the pool
-              and destroys NAV any day bank wires are slow or closed.
-            </p>
-          </div>
-
-          {/* Sluice Dutch Auction */}
-          <div
-            className="rounded-[12px] p-5"
-            style={{
-              backgroundColor: "var(--surface)",
-              border: "1px solid var(--accent)",
-            }}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="sluice-eyebrow">Sluice Dutch Auction</span>
-              <span
-                className="tabular-nums rounded-full px-2.5 py-0.5 text-[11px] font-medium"
-                style={{
-                  backgroundColor: "var(--status-auction-bg)",
-                  color: "var(--accent-text)",
-                  border: "1px solid var(--status-auction-border)",
-                }}
-              >
-                0.5% → 8.0% Discount
-              </span>
-            </div>
-            <p
-              className="tabular-nums mt-3 text-[clamp(1.625rem,2.4vw,2.125rem)] font-medium leading-[1.1] tracking-[-0.02em]"
-              style={{ color: "var(--accent)" }}
-            >
-              -$578{" "}
-              <span className="text-[14px] font-normal" style={{ color: "var(--ink-secondary)" }}>
-                at 0.50% start discount (9950 bps)
-              </span>
-            </p>
-            <p className="mt-2 text-[13px] leading-[1.55]" style={{ color: "var(--ink-secondary)" }}>
-              Anchored to live{" "}
-              <span className="tabular-nums font-medium" style={{ color: "var(--ink)" }}>
-                {snapshot.oraclePrice
-                  ? formatUsdFromStroops(snapshot.oraclePrice.price, 5)
-                  : "$0.99990"}
-              </span>{" "}
-              dual-oracle reference price. Direct LP fill in 1 atomic transaction with a hard 8.0%
-              max discount floor (9200 bps).
-            </p>
-          </div>
-        </div>
+        </p>
       </section>
 
-      {/* Bordered 4-Column Live Testnet KPI Strip */}
-      <section
-        aria-label="Live Testnet protocol telemetry"
-        className="rounded-[12px] overflow-hidden"
-        style={{
-          backgroundColor: "var(--surface)",
-          border: "1px solid var(--line)",
-        }}
-      >
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5"
-          style={{ borderBottom: "1px solid var(--line)" }}
-        >
-          <span className="sluice-eyebrow">
-            Live Stellar Testnet Telemetry ·{" "}
-            {snapshot.dataSource === "live" ? "Soroban RPC" : "Simulated / Cached"}
-          </span>
-          <span className="tabular-nums font-mono text-[11px]" style={{ color: "var(--ink-dim)" }}>
-            Orders tracked: {snapshot.protocolState.orderCount}
-          </span>
+      {/* 3. Interactive Exit Simulator */}
+      <ExitSimulator />
+
+      {/* 4. How It Works (4 Visual Steps + Diagram) */}
+      <section aria-label="How Sluice works" className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <span className="sluice-tick" aria-hidden="true" />
+              <span className="sluice-eyebrow">How It Works</span>
+            </div>
+            <h2
+              className="mt-2 text-[clamp(1.5rem,2.5vw,2.125rem)] font-medium leading-[1.1] tracking-[-0.025em]"
+              style={{ color: "var(--ink)" }}
+            >
+              Four deterministic steps. Zero pooled debt.
+            </h2>
+          </div>
+          <Link
+            href="/judge"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium underline underline-offset-4"
+            style={{ color: "var(--accent-text)" }}
+          >
+            <span>Execute all 4 steps live on Testnet</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4">
-          <div
-            className="p-4 sm:p-5"
-            style={{
-              borderRight: "1px solid var(--line)",
-              borderBottom: "1px solid var(--line)",
-            }}
-          >
-            <p className="sluice-eyebrow">USDC/USD Reference</p>
-            <p
-              className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
-              style={{ color: "var(--ink)" }}
-            >
-              {snapshot.oraclePrice
-                ? formatUsdFromStroops(snapshot.oraclePrice.price, 5)
-                : "Paused"}
-            </p>
-            <p className="mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-              Reflector + Chainlink
-            </p>
-          </div>
-
-          <div
-            className="p-4 sm:p-5 lg:border-r"
-            style={{
-              borderColor: "var(--line)",
-              borderBottom: "1px solid var(--line)",
-            }}
-          >
-            <p className="sluice-eyebrow">Cross-Oracle Spread</p>
-            <p
-              className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
-              style={{ color: "var(--ink)" }}
-            >
-              {snapshot.oraclePrice ? `${snapshot.oraclePrice.deviationBps} bps` : "—"}
-            </p>
-            <p className="tabular-nums mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-              Max allowed: {snapshot.oracleConfig.maxDeviationBps} bps
-            </p>
-          </div>
-
-          <div
-            className="p-4 sm:p-5"
-            style={{
-              borderRight: "1px solid var(--line)",
-              borderBottom: "1px solid var(--line)",
-            }}
-          >
-            <p className="sluice-eyebrow">Protocol Status</p>
-            <p
-              className="mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {HOW_IT_WORKS_STEPS.map((step) => (
+            <div
+              key={step.index}
+              className="rounded-[12px] p-5 space-y-2.5"
               style={{
-                color: isFrozen ? "var(--status-frozen)" : "var(--status-active)",
+                backgroundColor: "var(--surface)",
+                border: "1px solid var(--line)",
               }}
             >
-              {snapshot.protocolState.status}
-            </p>
-            <p className="tabular-nums mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-              Deficit: {formatStroops(snapshot.protocolState.deficit, 4)} mockUSDY
-            </p>
-          </div>
-
-          <div
-            className="p-4 sm:p-5"
-            style={{
-              borderBottom: "1px solid var(--line)",
-            }}
-          >
-            <p className="sluice-eyebrow">Vault Solvency Ratio</p>
-            <p
-              className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
-              style={{ color: "var(--ink)" }}
-            >
-              {reservesRatio}
-            </p>
-            <p className="tabular-nums mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-              {formatStroops(snapshot.protocolState.actualRwaBalance, 2)} /{" "}
-              {formatStroops(snapshot.protocolState.recordedRwaBalance, 2)} mockUSDY
-            </p>
-          </div>
+              <span
+                className="tabular-nums inline-flex h-6 min-w-[28px] items-center justify-center rounded-[3px] px-1.5 text-[12px] font-semibold"
+                style={{
+                  backgroundColor: "var(--accent-text)",
+                  color: "var(--accent-ink)",
+                }}
+              >
+                {step.index}
+              </span>
+              <h3 className="text-[16px] font-medium" style={{ color: "var(--ink)" }}>
+                {step.title}
+              </h3>
+              <p className="text-[13px] leading-[1.55]" style={{ color: "var(--ink-secondary)" }}>
+                {step.detail}
+              </p>
+            </div>
+          ))}
         </div>
+
+        <SettlementDiagram />
       </section>
 
-      {/* First-Principles Section 1 & 2: The Problem (+ Why) -> The Solution (1-to-1) */}
-      <section
-        aria-label="Problem and solution mapping"
-        className="grid grid-cols-1 lg:grid-cols-2 gap-6"
-      >
-        {/* The Problem (+ Why) */}
-        <div
-          className="rounded-[12px] p-5 sm:p-6 space-y-4"
-          style={{
-            backgroundColor: "var(--surface)",
-            border: "1px solid var(--line)",
-          }}
-        >
+      {/* 5. Supported RWA Assets Grid */}
+      <section aria-label="Supported RWA assets" className="space-y-5">
+        <div>
           <div className="flex items-center gap-2.5">
             <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">The Problem &amp; Root Cause</span>
+            <span className="sluice-eyebrow">Supported RWA &amp; Settlement Assets</span>
           </div>
           <h2
-            className="text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.15] tracking-[-0.02em]"
+            className="mt-2 text-[clamp(1.5rem,2.5vw,2.125rem)] font-medium leading-[1.1] tracking-[-0.025em]"
             style={{ color: "var(--ink)" }}
           >
-            Why 24/7 RWA exits break on standard DeFi.
+            Built for regulated Stellar SAC Treasuries &amp; credit.
           </h2>
-          <div className="divide-y" style={{ borderColor: "var(--line-subtle)" }}>
-            {PROBLEMS.map((item) => (
-              <div
-                key={item.index}
-                className="py-3.5 first:pt-1 last:pb-0 space-y-1"
-                style={{ borderColor: "var(--line-subtle)" }}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span
-                    className="tabular-nums inline-flex h-5 min-w-[24px] items-center justify-center rounded-[3px] px-1 text-[11px] font-semibold"
-                    style={{
-                      backgroundColor: "var(--status-frozen-bg)",
-                      color: "var(--status-frozen)",
-                    }}
-                  >
-                    {item.index}
-                  </span>
-                  <h3 className="text-[14px] font-medium" style={{ color: "var(--ink)" }}>
-                    {item.title}
-                  </h3>
-                </div>
-                <p
-                  className="tabular-nums font-mono text-[11.5px]"
-                  style={{ color: "var(--ink-dim)" }}
-                >
-                  {item.metric}
-                </p>
-                <p className="text-[13px] leading-[1.55]" style={{ color: "var(--ink-secondary)" }}>
-                  <strong style={{ color: "var(--ink)" }}>Why:</strong> {item.why}
-                </p>
-              </div>
-            ))}
-          </div>
         </div>
 
-        {/* The Solution (1-to-1) */}
-        <div
-          className="rounded-[12px] p-5 sm:p-6 space-y-4"
-          style={{
-            backgroundColor: "var(--surface)",
-            border: "1px solid var(--line-strong)",
-          }}
-        >
-          <div className="flex items-center gap-2.5">
-            <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">The Sluice Solution (1-to-1)</span>
-          </div>
-          <h2
-            className="text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.15] tracking-[-0.02em]"
-            style={{ color: "var(--ink)" }}
-          >
-            Zero parked USDC. Dual oracles. Clawback lock.
-          </h2>
-          <div className="divide-y" style={{ borderColor: "var(--line-subtle)" }}>
-            {SOLUTIONS.map((item) => (
-              <div
-                key={item.index}
-                className="py-3.5 first:pt-1 last:pb-0 space-y-1"
-                style={{ borderColor: "var(--line-subtle)" }}
-              >
-                <div className="flex items-center gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          {SUPPORTED_ASSETS.map((item) => (
+            <div
+              key={item.symbol}
+              className="rounded-[12px] p-4 sm:p-5 flex flex-col justify-between gap-3"
+              style={{
+                backgroundColor: "var(--surface)",
+                border: item.live ? "1px solid var(--line-strong)" : "1px solid var(--line)",
+              }}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <TokenIcon asset={item.asset} size="lg" />
                   <span
-                    className="tabular-nums inline-flex h-5 min-w-[24px] items-center justify-center rounded-[3px] px-1 text-[11px] font-semibold"
+                    className="tabular-nums rounded-full px-2.5 py-0.5 text-[10.5px] font-medium"
                     style={{
-                      backgroundColor: "var(--accent-text)",
-                      color: "var(--accent-ink)",
+                      backgroundColor: item.live ? "var(--status-active-bg)" : "var(--canvas)",
+                      color: item.live ? "var(--status-active)" : "var(--ink-dim)",
+                      border: item.live
+                        ? "1px solid var(--status-active-border)"
+                        : "1px solid var(--line)",
                     }}
                   >
-                    {item.index}
+                    {item.live ? "Live Testnet" : "Group A"}
                   </span>
-                  <h3 className="text-[14px] font-medium" style={{ color: "var(--ink)" }}>
-                    {item.title}
-                  </h3>
                 </div>
-                <p
-                  className="tabular-nums font-mono text-[11.5px]"
-                  style={{ color: "var(--accent-text)" }}
-                >
-                  {item.spec}
-                </p>
-                <p className="text-[13px] leading-[1.55]" style={{ color: "var(--ink-secondary)" }}>
+
+                <div>
+                  <p className="text-[16px] font-medium" style={{ color: "var(--ink)" }}>
+                    {item.symbol}
+                  </p>
+                  <p className="text-[12px]" style={{ color: "var(--ink-dim)" }}>
+                    {item.issuer}
+                  </p>
+                </div>
+
+                <p className="text-[12.5px] leading-[1.5]" style={{ color: "var(--ink-secondary)" }}>
                   {item.detail}
                 </p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* First-Principles Section 3: Who It Is For */}
-      <section
-        aria-label="Who Sluice is built for"
-        className="rounded-[12px] overflow-hidden"
-        style={{
-          backgroundColor: "var(--surface)",
-          border: "1px solid var(--line)",
-        }}
-      >
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5"
-          style={{ borderBottom: "1px solid var(--line)" }}
-        >
-          <div className="flex items-center gap-2.5">
-            <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">Who It Is For</span>
-          </div>
-          <span className="text-[12px]" style={{ color: "var(--ink-dim)" }}>
-            Built for regulated institutional RWA flows
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x" style={{ borderColor: "var(--line)" }}>
-          {PERSONAS.map((persona) => (
-            <div
-              key={persona.role}
-              className="p-5 space-y-1.5"
-              style={{ borderColor: "var(--line)" }}
-            >
-              <p className="sluice-eyebrow">{persona.subtitle}</p>
-              <h3 className="text-[16px] font-medium" style={{ color: "var(--ink)" }}>
-                {persona.role}
-              </h3>
-              <p className="text-[13px] leading-[1.55]" style={{ color: "var(--ink-secondary)" }}>
-                {persona.detail}
+              <p
+                className="tabular-nums pt-2 font-mono text-[11px]"
+                style={{
+                  color: item.live ? "var(--status-active)" : "var(--ink-dim)",
+                  borderTop: "1px solid var(--line-subtle)",
+                }}
+              >
+                {item.status}
               </p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Deterministic SVG Architecture Diagram */}
-      <SettlementDiagram />
+      {/* 6. Compact FAQ Accordion */}
+      <section aria-label="Frequently asked questions" className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <span className="sluice-tick" aria-hidden="true" />
+              <span className="sluice-eyebrow">Key Questions</span>
+            </div>
+            <h2
+              className="mt-2 text-[clamp(1.5rem,2.5vw,2.125rem)] font-medium leading-[1.1] tracking-[-0.025em]"
+              style={{ color: "var(--ink)" }}
+            >
+              Architecture &amp; solvency FAQ.
+            </h2>
+          </div>
+          <Link
+            href="/stats"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-medium underline underline-offset-4"
+            style={{ color: "var(--ink-secondary)" }}
+          >
+            <span>Inspect live Proof of Reserves</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div
+          className="rounded-[12px] divide-y overflow-hidden"
+          style={{
+            backgroundColor: "var(--surface)",
+            border: "1px solid var(--line)",
+            borderColor: "var(--line)",
+          }}
+        >
+          {FAQ_ITEMS.map((item, idx) => (
+            <details
+              key={item.q}
+              open={idx === 0}
+              className="group"
+              style={{ borderColor: "var(--line-subtle)" }}
+            >
+              <summary
+                className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 text-[14.5px] font-medium select-none"
+                style={{ color: "var(--ink)" }}
+              >
+                <span>{item.q}</span>
+                <ChevronDown
+                  className="h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-180"
+                  style={{ color: "var(--ink-dim)" }}
+                  aria-hidden="true"
+                />
+              </summary>
+              <div
+                className="px-5 pb-4 text-[13.5px] leading-[1.6] max-w-[78ch]"
+                style={{ color: "var(--ink-secondary)" }}
+              >
+                {item.a}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

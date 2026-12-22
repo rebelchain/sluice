@@ -29,43 +29,55 @@ import { formatStroops, truncateAddress } from "@/lib/format";
 import { useWallet } from "./WalletProvider";
 import { StatusBadge } from "./StatusBadge";
 import { OracleHealthStrip } from "./OracleHealthStrip";
+import { TokenIcon, type AssetKey } from "./TokenIcon";
 
 interface StatsClientProps {
   initialSnapshot: ExitBoardSnapshot;
 }
 
-const CONTRACT_REGISTRY = [
+const CONTRACT_REGISTRY: ReadonlyArray<{
+  name: string;
+  asset: AssetKey;
+  role: string;
+  id: string;
+}> = [
   {
     name: "sluice-settlement",
+    asset: "sluice",
     role: "Dutch Auction escrow & 2-layer SAC clawback circuit breaker",
     id: DEPLOYMENT.contracts.sluiceSettlement,
   },
   {
     name: "price-adapter",
+    asset: "stellar",
     role: "Dual-oracle normalizer (14dp/18dp → 7dp) + staleness/spread guards",
     id: DEPLOYMENT.contracts.priceAdapter,
   },
   {
     name: "mockUSDY SAC",
+    asset: "usdy",
     role: "Revocable & clawback-enabled RWA Stellar Asset Contract",
     id: DEPLOYMENT.contracts.mockUsdySac,
   },
   {
     name: "USDC SAC",
+    asset: "usdc",
     role: "Classic Stellar Testnet USDC settlement asset",
     id: DEPLOYMENT.contracts.usdcSac,
   },
   {
     name: "Reflector SEP-40",
+    asset: "reflector",
     role: "Primary decentralized Stellar oracle feed (14 decimals)",
     id: DEPLOYMENT.contracts.reflectorOracle,
   },
   {
     name: "Chainlink Proxy",
+    asset: "chainlink",
     role: "Cross-validation reference oracle feed (18 decimals)",
     id: DEPLOYMENT.contracts.chainlinkProxy,
   },
-] as const;
+];
 
 const RECONCILE_STAGE_LABELS: Record<TxLifecycleStage, string> = {
   idle: "",
@@ -328,7 +340,10 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
               borderBottom: "1px solid var(--line)",
             }}
           >
-            <p className="sluice-eyebrow">Actual Vault Balance</p>
+            <div className="flex items-center gap-1.5">
+              <TokenIcon asset="usdy" size="xs" roundedFull />
+              <p className="sluice-eyebrow">Actual Vault Balance</p>
+            </div>
             <p
               className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
               style={{ color: "var(--ink)" }}
@@ -347,7 +362,10 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
               borderBottom: "1px solid var(--line)",
             }}
           >
-            <p className="sluice-eyebrow">Owed to Sellers</p>
+            <div className="flex items-center gap-1.5">
+              <TokenIcon asset="usdy" size="xs" roundedFull />
+              <p className="sluice-eyebrow">Owed to Sellers</p>
+            </div>
             <p
               className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
               style={{ color: "var(--ink)" }}
@@ -518,10 +536,13 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-[14px] font-medium" style={{ color: "var(--ink)" }}>
-                      {entry.name}
-                    </p>
-                    <p className="mt-0.5 text-[12.5px] leading-[1.45]" style={{ color: "var(--ink-secondary)" }}>
+                    <div className="flex items-center gap-2">
+                      <TokenIcon asset={entry.asset} size="sm" />
+                      <p className="text-[14px] font-medium" style={{ color: "var(--ink)" }}>
+                        {entry.name}
+                      </p>
+                    </div>
+                    <p className="mt-1 text-[12.5px] leading-[1.45]" style={{ color: "var(--ink-secondary)" }}>
                       {entry.role}
                     </p>
                   </div>
@@ -603,7 +624,10 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
                       className="px-4 py-3.5 sm:px-5 text-[14px] font-medium whitespace-nowrap"
                       style={{ color: "var(--ink)" }}
                     >
-                      {entry.name}
+                      <span className="inline-flex items-center gap-2.5">
+                        <TokenIcon asset={entry.asset} size="sm" />
+                        <span>{entry.name}</span>
+                      </span>
                     </td>
                     <td
                       className="px-4 py-3.5 text-[13px] min-w-[220px]"

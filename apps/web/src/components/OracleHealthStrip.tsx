@@ -1,6 +1,7 @@
 import { formatDurationSeconds, formatUsdFromStroops } from "@/lib/format";
 import type { OracleConfigSnapshot, OracleHealthLabel, OraclePriceSnapshot } from "@/lib/stellar";
 import { StatusBadge } from "./StatusBadge";
+import { TokenIcon } from "./TokenIcon";
 
 interface OracleHealthStripProps {
   oracleHealth: OracleHealthLabel;
@@ -75,7 +76,10 @@ export function OracleHealthStrip({
             borderBottom: "1px solid var(--line)",
           }}
         >
-          <p className="sluice-eyebrow">Reflector SEP-40</p>
+          <div className="flex items-center gap-2">
+            <TokenIcon asset="reflector" size="xs" />
+            <p className="sluice-eyebrow">Reflector SEP-40</p>
+          </div>
           <p
             className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1] tracking-[-0.015em]"
             style={{ color: "var(--ink)" }}
@@ -94,7 +98,10 @@ export function OracleHealthStrip({
             borderBottom: "1px solid var(--line)",
           }}
         >
-          <p className="sluice-eyebrow">Chainlink Proxy</p>
+          <div className="flex items-center gap-2">
+            <TokenIcon asset="chainlink" size="xs" />
+            <p className="sluice-eyebrow">Chainlink Proxy</p>
+          </div>
           <p
             className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1] tracking-[-0.015em]"
             style={{ color: "var(--ink)" }}
@@ -137,7 +144,10 @@ export function OracleHealthStrip({
             borderBottom: "1px solid var(--line)",
           }}
         >
-          <p className="sluice-eyebrow">Reference &amp; Feed Age</p>
+          <div className="flex items-center gap-2">
+            <TokenIcon asset="usdc" size="xs" roundedFull />
+            <p className="sluice-eyebrow">Reference &amp; Feed Age</p>
+          </div>
           <p
             className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1] tracking-[-0.015em]"
             style={{ color: "var(--ink)" }}
