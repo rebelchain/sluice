@@ -1,0 +1,20 @@
+# AI usage and media honesty
+
+This repository was developed with AI coding assistance (Antigravity) under human architectural direction, contract review, and end-to-end verification.
+
+## How AI was used
+
+- **Smart contracts and tests (`contracts/`):** AI assisted in drafting the Soroban Rust implementations for `price-adapter` and `sluice-settlement` along with their 11 unit, negative-control, and seeded invariant tests. Every contract invariant, error path, and the Soroban auth-tree jitter fix (`a280c3b`) was verified against `cargo test --workspace` and live Stellar Testnet execution.
+- **Web frontend and API (`apps/web/`):** AI assisted in scaffolding the Next.js App Router pages (`/`, `/app`, `/judge`, `/stats`), Stellar Wallets Kit integration, the server-side `/api/judge/run` relay, and Gate D4 visual QA polish.
+- **Verification and documentation (`scripts/`, `docs/`, `README.md`):** AI assisted in authoring verification scripts (`scripts/verify.sh`, `scripts/check-hygiene.mjs`) and technical documentation, grounded strictly in live Testnet deployment manifests (`deployments/testnet.json`) and executed command outputs.
+
+## Human oversight and custody
+
+- Scope boundaries, threat model decisions, dual-oracle guard parameters (`90,000s` staleness, `150 bps` deviation), and PR review/merge gates were controlled by the human developer.
+- Testnet deployment keys and server-side `JUDGE_*` credentials were provisioned and isolated locally in `.env.local` (gitignored) and never committed to git.
+
+## Media honesty
+
+- **Zero generative AI imagery:** No AI-generated images, illustrations, mascots, or synthetic product screenshots are used anywhere in the application or repository.
+- **Deterministic UI assets:** All diagrams (`SettlementDiagram.tsx`, `DutchAuctionCurve.tsx`), favicon (`icon.svg`), and status indicators (`lucide-react`) are deterministic SVG and CSS rendered directly from code and live Soroban RPC state.
+- **Live vs. simulated labeling:** Whenever Soroban Testnet RPC is unreachable or server-side `JUDGE_*` secrets are absent, the UI explicitly renders a `Simulated / Cached` or `Simulated Mode` banner rather than presenting cached seed data as live ledger state.
