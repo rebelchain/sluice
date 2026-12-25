@@ -4,10 +4,12 @@
 
 ## Live demo and judge quickstart
 
-- **Live Demo:** https://sluice-fawn.vercel.app
-- **One-Click Live Testnet Tour (Zero Wallet):** https://sluice-fawn.vercel.app/judge
-- **24/7 Live Exit Desk:** https://sluice-fawn.vercel.app/app
-- **Proof of Reserves & Telemetry:** https://sluice-fawn.vercel.app/stats
+- **Live App:** [https://sluice-fawn.vercel.app](https://sluice-fawn.vercel.app)
+- **One-Click Live Testnet Tour (Zero Wallet):** [https://sluice-fawn.vercel.app/judge](https://sluice-fawn.vercel.app/judge)
+- **Demo Video (2m10s):** [https://youtu.be/YN8mNa0HR9g](https://youtu.be/YN8mNa0HR9g)
+- **24/7 Live Exit Desk:** [https://sluice-fawn.vercel.app/app](https://sluice-fawn.vercel.app/app)
+- **Proof of Reserves & Telemetry:** [https://sluice-fawn.vercel.app/stats](https://sluice-fawn.vercel.app/stats)
+- **Research & Evidence Repo:** [https://github.com/rebelchain/sluice-research](https://github.com/rebelchain/sluice-research)
 
 Judges do not need a Stellar wallet or Testnet balance to test Sluice. Open https://sluice-fawn.vercel.app/judge and click **Run on Testnet** across Stages `01` to `04` to execute live, self-healing Protocol 30 transactions and inspect real Stellar Expert receipts.
 
@@ -25,11 +27,11 @@ Finally, regulated Stellar RWAs such as Ondo USDY (`$537.86M` market cap, `AUTH_
 
 ## The solution
 
-Sluice resolves each failure mode 1-to-1 using two Protocol 30 smart contracts (`price-adapter` and `sluice-settlement`):
+Sluice maps each structural failure mode 1-to-1 onto three Protocol 30 smart-contract pillars across `price-adapter` and `sluice-settlement`:
 
-- **Just-In-Time Dutch Auction (`0.5% -> 8.0%` discount, `$0` parked USDC):** Sellers escrow RWA tokens into a linear Dutch Auction starting at `0.50%` discount (`9950 bps`, costing `-$578` on `$100k` and saving `~$11,284` vs. Aquarius) down to a hard `8.00%` floor (`9200 bps`). Competing LPs stop the auction early and settle directly in 1 atomic transaction (~5 seconds) with zero idle pool capital.
-- **Dual-Oracle Price Guard (Reflector + Chainlink):** Normalizes Reflector SEP-40 (`14dp`) and Chainlink Proxy (`18dp`) to `7dp` Stellar stroops and pauses quotes if either feed is older than `90,000s` or diverges by more than `150 bps`.
-- **2-Layer Clawback Safety Lock (`Actual Vault Balance >= Owed to Sellers`):** Inline solvency checks block mutations on any deficit (`ReserveDeficitDetected`), and permissionless `reconcile_and_trip()` freezes the protocol in 1 block (`ProtocolFrozen #2`) until reserves return to 100%.
+- **Exit Trap -> Exit Auction (`0.5% -> 8.0%` linear Dutch Auction, `$0` parked USDC):** Sellers escrow RWA tokens into a linear Dutch Auction starting at `0.50%` discount (`9950 bps`, costing `-$578` on `$100k` and saving `~$11,284` vs. Aquarius) down to a hard `8.00%` floor (`9200 bps`). Competing LPs stop the auction early and settle directly in 1 atomic transaction (~5 seconds) with zero idle pool capital.
+- **Single-Price Risk -> Price Guard (Reflector + Chainlink):** Normalizes Reflector SEP-40 (`14dp`) and Chainlink Proxy (`18dp`) to `7dp` Stellar stroops and pauses quotes if either feed is older than `90,000s` or diverges by more than `150 bps`.
+- **Silent Clawback -> Clawback Lock (`Actual Vault Balance >= Owed to Sellers`):** Inline solvency checks block mutations on any deficit (`ReserveDeficitDetected`), and permissionless `reconcile_and_trip()` freezes the protocol in 1 block (`ProtocolFrozen #2`) until reserves return to 100%.
 
 ## Who it is for
 
@@ -43,7 +45,7 @@ Sluice resolves each failure mode 1-to-1 using two Protocol 30 smart contracts (
 
 1. **Quote.** `price-adapter` validates dual-oracle consensus across Reflector and Chainlink and returns a single `7dp` reference price (or halts quotes on staleness/spread violations).
 2. **Escrow.** A seller calls `open_exit(seller, rwa_amount, duration_secs)` on `sluice-settlement`, locking `mockUSDY` into the vault and incrementing `Owed to Sellers` (`recorded_rwa_balance`).
-3. **Settle.** A buyer calls `fill_exit(order_id, taker, max_quote_amount)` in 1 atomic transaction. To prevent Soroban auth-tree drift during live decay (`a280c3b`), the contract pulls `max_quote_amount` in USDC, forwards the exact ledger-time `quote_amount` to the seller, refunds any surplus to the taker, and delivers `mockUSDY` to the taker.
+3. **Settle.** A buyer calls `fill_exit(order_id, taker, max_quote_amount)` in 1 atomic transaction. Because linear Dutch Auction prices decay between transaction simulation and ledger inclusion, authorizing an exact moving USDC transfer would invalidate the Soroban sub-invocation auth tree (`a280c3b`); authorizing `max_quote_amount` (computed with a `+0.25%` cap buffer) keeps the signed auth tree valid while the contract pulls up to that cap, forwards the exact ledger-time `quote_amount` to the seller, refunds the unused USDC surplus to the taker, and delivers `mockUSDY` in the same block.
 4. **Guard.** Every mutation checks real SAC balance against `recorded_rwa_balance`. After an L1 issuer `clawback`, anyone can call `reconcile_and_trip()` to freeze the protocol until the deficit is replenished and `resume_after_reconciliation()` proves 100% vault solvency on-chain.
 
 ```mermaid
@@ -142,5 +144,5 @@ See [apps/web/.env.example](apps/web/.env.example). No secrets are committed to 
 | [docs/LIMITS.md](docs/LIMITS.md) | Honest technical boundaries, Testnet oracle feed substitution, asset group scope, and unaudited status |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Structured 2 to 2.5 minute walkthrough script across `/`, `/app`, `/judge`, and `/stats` |
 | [apps/web/ASSETS.md](apps/web/ASSETS.md) | Token, protocol, and brand asset inventory and attribution |
-| [AI_USAGE.md](AI_USAGE.md) | AI development disclosure and zero-generative-media attestation |
+| [AI_USAGE.md](AI_USAGE.md) | AI development disclosure, demo video toolchain, and media honesty attestation |
 | [LICENSE](LICENSE) | MIT License |

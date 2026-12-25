@@ -18,3 +18,9 @@ This repository was developed with AI coding assistance (Antigravity) under huma
 - **Zero generative AI imagery:** No AI-generated images, illustrations, mascots, or synthetic product screenshots are used anywhere in the application or repository.
 - **Deterministic UI assets:** All diagrams (`SettlementDiagram.tsx`, `DutchAuctionCurve.tsx`), favicon (`icon.svg`), and status indicators (`lucide-react`) are deterministic SVG and CSS rendered directly from code and live Soroban RPC state.
 - **Live vs. simulated labeling:** Whenever Soroban Testnet RPC is unreachable or server-side `JUDGE_*` secrets are absent, the UI explicitly renders a `Simulated / Cached` or `Simulated Mode` banner rather than presenting cached seed data as live ledger state.
+
+## Demo Video & Media Honesty Disclosure
+
+- **Demo Video URL:** [https://youtu.be/YN8mNa0HR9g](https://youtu.be/YN8mNa0HR9g) (`1920x1080 @60fps`, `2m10s` / `129.8s`, rendered programmatically with Remotion in an isolated local sibling workspace).
+- **Audio & Captions:** English voiceover was synthesized with ElevenLabs TTS (`eleven_multilingual_v2`, Voice ID `DJimeSBPrQwlp2dZacJE`), word-level captions were aligned with ElevenLabs Scribe (`eleven_scribe_v1` / `scribe_v1`), and background audio plus mechanical cues (`lock-thud`, `tick`) were procedurally synthesized as original royalty-free PCM waveforms.
+- **Screen Captures & Speed Disclosure:** All product footage consists of live browser screen recordings from [https://sluice-fawn.vercel.app](https://sluice-fawn.vercel.app) executing real Soroban Protocol 30 transactions on Stellar Testnet (Stages `01` through `04` recorded on-chain), accompanied by explicit on-screen playback speed labels (`1x` real-time on `/`, `/app`, and `/stats`; `1.2x` to `1.6x` during live Testnet RPC confirmation waits on `/judge`).
