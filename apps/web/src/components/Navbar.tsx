@@ -3,9 +3,24 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { LogOut, Menu, Wallet, X } from "lucide-react";
+import { ArrowUpRight, LogOut, Menu, Wallet, X } from "lucide-react";
 import { useWallet } from "./WalletProvider";
 import { truncateAddress } from "@/lib/format";
+
+const GITHUB_REPO_URL = "https://github.com/rebelchain/sluice";
+
+function GitHubMark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.438 9.8 8.205 11.387.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.84 1.237 1.84 1.237 1.07 1.835 2.809 1.305 3.495.998.108-.776.418-1.305.762-1.605-2.665-.305-5.467-1.332-5.467-5.93 0-1.31.468-2.382 1.235-3.222-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23a11.5 11.5 0 0 1 3.004-.404c1.019.005 2.046.138 3.004.404 2.291-1.552 3.297-1.23 3.297-1.23.654 1.652.243 2.873.12 3.176.77.84 1.233 1.912 1.233 3.222 0 4.61-2.807 5.622-5.48 5.921.43.372.814 1.103.814 2.222 0 1.606-.014 2.901-.014 3.296 0 .322.216.694.825.576C20.565 22.296 24 17.798 24 12.5 24 5.87 18.627 0.5 12 0.5Z" />
+    </svg>
+  );
+}
 
 const NAV_LINKS = [
   { href: "/", label: "Overview", testId: "nav-link-home" },
@@ -24,7 +39,7 @@ export function Navbar() {
       <nav
         data-testid="nav-pill"
         aria-label="Primary navigation"
-        className="pointer-events-auto mx-auto flex max-w-[980px] items-center justify-between gap-3 rounded-full px-4 py-2 sm:px-5"
+        className="pointer-events-auto mx-auto flex max-w-[1060px] items-center justify-between gap-3 rounded-full px-4 py-2 sm:px-5"
         style={{
           backgroundColor: "var(--nav-bg)",
           boxShadow: "var(--shadow-deep)",
@@ -92,8 +107,24 @@ export function Navbar() {
           })}
         </div>
 
-        {/* Right: Single solid pill CTA (Stellar Wallets Kit) */}
-        <div className="hidden md:flex items-center gap-1.5 shrink-0">
+        {/* Right: GitHub source link + Single solid pill CTA (Stellar Wallets Kit) */}
+        <div className="hidden md:flex items-center gap-2 shrink-0">
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="nav-github-link"
+            aria-label="View Sluice source code on GitHub"
+            className="sluice-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium whitespace-nowrap"
+            style={{
+              backgroundColor: "rgba(242, 238, 232, 0.08)",
+              color: "var(--nav-ink)",
+              border: "1px solid rgba(242, 238, 232, 0.16)",
+            }}
+          >
+            <GitHubMark className="h-3.5 w-3.5 shrink-0" />
+            <span>GitHub</span>
+          </a>
           {address ? (
             <>
               <span
@@ -159,7 +190,7 @@ export function Navbar() {
       {/* Mobile drawer */}
       {drawerOpen && (
         <div
-          className="pointer-events-auto mx-auto mt-2 max-w-[980px] rounded-[14px] p-3 md:hidden"
+          className="pointer-events-auto mx-auto mt-2 max-w-[1060px] rounded-[14px] p-3 md:hidden"
           style={{
             backgroundColor: "var(--nav-bg)",
             boxShadow: "var(--shadow-deep)",
@@ -193,6 +224,24 @@ export function Navbar() {
                 </Link>
               );
             })}
+
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setDrawerOpen(false)}
+              data-testid="nav-github-link-mobile"
+              className="flex min-h-[44px] items-center justify-between rounded-[10px] px-3.5 text-[14px] font-medium"
+              style={{
+                color: "var(--nav-ink-muted)",
+              }}
+            >
+              <span className="inline-flex items-center gap-2">
+                <GitHubMark className="h-4 w-4 shrink-0" />
+                <span>GitHub Source</span>
+              </span>
+              <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </a>
 
             {address ? (
               <div className="mt-2 flex items-center gap-2">

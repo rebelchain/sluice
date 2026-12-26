@@ -5,6 +5,7 @@ import { formatUsdFromStroops } from "@/lib/format";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SettlementDiagram } from "@/components/SettlementDiagram";
 import { ExitSimulator } from "@/components/ExitSimulator";
+import { DemoVideoSection } from "@/components/DemoVideoSection";
 import { TokenIcon, type AssetKey } from "@/components/TokenIcon";
 
 export const dynamic = "force-dynamic";
@@ -236,7 +237,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 2. Statement Band (Editorial Inline-Icon Sentence) */}
+      {/* 2. Embedded Product Walkthrough Video (Click-to-Play YouTube) */}
+      <DemoVideoSection />
+
+      {/* 3. Statement Band (Editorial Inline-Icon Sentence) */}
       <section
         aria-label="Product statement"
         className="rounded-[14px] px-5 py-7 sm:px-9 sm:py-10"
