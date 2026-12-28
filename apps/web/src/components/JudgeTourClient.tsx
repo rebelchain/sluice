@@ -12,6 +12,7 @@ import {
   Play,
   RefreshCw,
 } from "lucide-react";
+import { DEMO_MODE, DEMO_REASON } from "@/demo/seed";
 import {
   DEPLOYMENT,
   EXPLORER_BASE,
@@ -169,8 +170,9 @@ function buildSimulatedFallback(
       {
         action: `${stage.title} (Verified Testnet Reference)`,
         actor: "deployments/testnet.json",
-        detail:
-          "Server-side JUDGE_* Testnet keys are unavailable in this runtime; showing the verified on-chain Testnet proof hash.",
+        detail: DEMO_MODE
+          ? "Demo mode sends no transaction; showing the verified on-chain Testnet proof hash."
+          : "Server-side JUDGE_* Testnet keys are unavailable in this runtime; showing the verified on-chain Testnet proof hash.",
         txHash: stage.verifiedSeedHash,
         explorerUrl: `${EXPLORER_BASE}/tx/${stage.verifiedSeedHash}`,
       },
@@ -225,8 +227,13 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
     async (stage: StageSpec) => {
       if (runningStage !== null) return;
       setSelectedStage(stage.id);
-      setRunningStage(stage.id);
       setRunError(null);
+      if (DEMO_MODE) {
+        const simResult = buildSimulatedFallback(stage, liveState, DEMO_REASON);
+        setResults((prev) => ({ ...prev, [stage.id]: simResult }));
+        return;
+      }
+      setRunningStage(stage.id);
 
       try {
         const res = await fetch("/api/judge/run", {
@@ -336,12 +343,15 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <StatusBadge
+            testId="judge-protocol-status"
+            simulated={DEMO_MODE}
             variant={isFrozen ? "frozen" : "active"}
             label={isFrozen ? "Protocol Frozen" : "Active — Reserves Verified"}
           />
           <button
             type="button"
             onClick={() => void handleRefreshState()}
+            hidden={DEMO_MODE}
             disabled={refreshing || isBusy}
             className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
             style={{
@@ -493,11 +503,13 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                       <Play className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
                     <span>
-                      {isRunning
-                        ? `Executing Stage ${stage.index} on Testnet…`
-                        : stageResult
-                          ? `Re-run Stage ${stage.index} on Testnet`
-                          : "Run on Testnet"}
+                      {DEMO_MODE
+                        ? `Show Stage ${stage.index} (Simulated)`
+                        : isRunning
+                          ? `Executing Stage ${stage.index} on Testnet…`
+                          : stageResult
+                            ? `Re-run Stage ${stage.index} on Testnet`
+                            : "Run on Testnet"}
                     </span>
                   </button>
                 </div>
@@ -563,7 +575,11 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
             </div>
 
             {/* Live On-Chain Snapshot Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div
+              data-testid="judge-state-bar"
+              data-demo={DEMO_MODE ? "simulated" : undefined}
+              className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+            >
               <div
                 className="rounded-[10px] p-3"
                 style={{
@@ -649,7 +665,11 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
             )}
 
             {activeResult ? (
-              <div className="space-y-4">
+              <div
+                data-testid="judge-result"
+                data-demo={activeResult.mode === "simulated" ? "simulated" : undefined}
+                className="space-y-4"
+              >
                 {activeResult.mode === "simulated" && (
                   <div
                     className="rounded-[10px] p-3.5 text-[12px]"
@@ -826,13 +846,21 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                 }}
               >
                 <p className="text-[14px] font-medium" style={{ color: "var(--ink)" }}>
-                  Ready to execute Stage {activeStageSpec.index} on Stellar Testnet
+                  {DEMO_MODE
+                    ? `Demo Mode — Simulated: Stage ${activeStageSpec.index}`
+                    : `Ready to execute Stage ${activeStageSpec.index} on Stellar Testnet`}
                 </p>
                 <p className="text-[13px] leading-[1.6]" style={{ color: "var(--ink-secondary)" }}>
-                  Click <strong>Run on Testnet</strong> on Stage {activeStageSpec.index} to submit
-                  real Soroban Protocol 30 transactions using Sluice&apos;s server-side Testnet
-                  accounts (zero wallet installation needed). Each stage is state-aware and
-                  self-healing.
+                  {DEMO_MODE ? (
+                    "Show this stage to see its simulated state change and the verified Testnet transaction. Nothing is sent."
+                  ) : (
+                    <>
+                      Click <strong>Run on Testnet</strong> on Stage {activeStageSpec.index} to
+                      submit real Soroban Protocol 30 transactions using Sluice&apos;s server-side
+                      Testnet accounts (zero wallet installation needed). Each stage is state-aware
+                      and self-healing.
+                    </>
+                  )}
                 </p>
               </div>
             )}

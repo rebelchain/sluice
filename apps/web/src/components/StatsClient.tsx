@@ -15,6 +15,12 @@ import {
   Wallet,
 } from "lucide-react";
 import {
+  DEMO_MODE,
+  DEMO_TX_NOTICE,
+  SIMULATED_LABEL,
+  nowSecs as readClockSecs,
+} from "@/demo/seed";
+import {
   DEPLOYMENT,
   EXPLORER_BASE,
   readExitBoardSnapshot,
@@ -101,7 +107,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setNowSecs(Math.floor(Date.now() / 1000));
+      setNowSecs(readClockSecs());
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -132,6 +138,11 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
   const handleReconcile = useCallback(async () => {
     setReconcileError(null);
     setReconcileReceipt(null);
+    if (DEMO_MODE) {
+      setReconcileStage("error");
+      setReconcileError(DEMO_TX_NOTICE);
+      return;
+    }
 
     const activeAddress = address ?? (await connect());
     if (!activeAddress) return;
@@ -218,13 +229,14 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
           <div className="flex items-center gap-2.5 text-[13px]">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              <strong>Simulated / Cached</strong> — Displaying deterministic Testnet seed (
+              <strong>{SIMULATED_LABEL}</strong> — Displaying deterministic Testnet seed (
               {snapshot.fallbackReason ?? "Soroban RPC temporarily unreachable"}).
             </span>
           </div>
           <button
             type="button"
             onClick={() => void handleRefresh()}
+            hidden={DEMO_MODE}
             disabled={refreshing}
             className="sluice-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
             style={{
@@ -260,12 +272,15 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <StatusBadge
+            testId="stats-protocol-status"
+            simulated={isSimulated}
             variant={isFrozen ? "frozen" : "active"}
             label={isFrozen ? "Protocol Frozen" : "Active — Reserves Verified"}
           />
           <button
             type="button"
             onClick={() => void handleRefresh()}
+            hidden={DEMO_MODE}
             disabled={refreshing}
             className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
             style={{
@@ -286,6 +301,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
       {/* Bordered 4-Column Proof of Reserves Strip */}
       <section
         data-testid="stats-por-strip"
+        data-demo={isSimulated ? "simulated" : undefined}
         aria-label="Proof of Reserves"
         className="rounded-[12px] overflow-hidden"
         style={{
@@ -497,6 +513,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
         oraclePrice={snapshot.oraclePrice}
         oracleConfig={snapshot.oracleConfig}
         nowSecs={nowSecs}
+        simulated={isSimulated}
       />
 
       {/* Verified Contract Registry Table */}

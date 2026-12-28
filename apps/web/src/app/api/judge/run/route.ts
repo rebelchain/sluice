@@ -10,6 +10,7 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
+import { DEMO_MODE, DEMO_TX_NOTICE } from "@/demo/seed";
 import {
   DEPLOYMENT,
   EXPLORER_BASE,
@@ -416,6 +417,10 @@ function loadJudgeKeypairs(): JudgeKeypairs | null {
 }
 
 export async function POST(request: Request) {
+  if (DEMO_MODE) {
+    return NextResponse.json({ ok: false, error: DEMO_TX_NOTICE }, { status: 403 });
+  }
+
   let body: { scenario?: string };
   try {
     body = (await request.json()) as { scenario?: string };

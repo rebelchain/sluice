@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ChevronDown, Play } from "lucide-react";
+import { SIMULATED_LABEL } from "@/demo/seed";
 import { readExitBoardSnapshot } from "@/lib/stellar";
 import { formatUsdFromStroops } from "@/lib/format";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -125,6 +126,8 @@ export default async function HomePage() {
   const liveOracleUsd = snapshot.oraclePrice
     ? formatUsdFromStroops(snapshot.oraclePrice.price, 5)
     : "$0.99990";
+  const isCached = snapshot.dataSource === "simulated";
+  const isPriceCached = isCached || snapshot.oraclePrice === null;
 
   return (
     <div className="sluice-container space-y-12 sm:space-y-16 pt-2 pb-6">
@@ -135,9 +138,12 @@ export default async function HomePage() {
             <span className="sluice-tick" aria-hidden="true" />
             <span className="sluice-eyebrow">Stellar Soroban Protocol 30</span>
             <StatusBadge
+              testId="home-protocol-status"
+              simulated={isCached}
               variant={isFrozen ? "frozen" : "active"}
               label={isFrozen ? "Protocol Frozen" : "Active — Reserves Verified"}
             />
+            {isCached && <StatusBadge variant="degraded" label={SIMULATED_LABEL} />}
           </div>
 
           <h1 className="text-[clamp(2.25rem,4.4vw,3.625rem)] leading-[1.04] tracking-[-0.03em]">
@@ -198,6 +204,8 @@ export default async function HomePage() {
             <div className="flex items-center justify-between gap-2 pb-1">
               <span className="sluice-eyebrow">Live Protocol Stack</span>
               <span
+                data-testid="home-oracle-ref"
+                data-demo={isPriceCached ? "simulated" : undefined}
                 className="tabular-nums font-mono text-[11px]"
                 style={{ color: "var(--ink-dim)" }}
               >
@@ -205,6 +213,7 @@ export default async function HomePage() {
                 {snapshot.oraclePrice ? `${snapshot.oraclePrice.deviationBps} bps` : "0 bps"}
               </span>
             </div>
+            {isPriceCached && <StatusBadge variant="degraded" label={SIMULATED_LABEL} />}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {HERO_TILES.map((tile, idx) => (

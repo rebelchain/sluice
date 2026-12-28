@@ -14,6 +14,12 @@ import {
   Wallet,
 } from "lucide-react";
 import {
+  DEMO_MODE,
+  DEMO_TX_NOTICE,
+  SIMULATED_LABEL,
+  nowSecs as readClockSecs,
+} from "@/demo/seed";
+import {
   DEPLOYMENT,
   EXPLORER_BASE,
   computeDutchAuctionQuote,
@@ -86,7 +92,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
   // Live 1-second clock for Dutch Auction decay & feed age
   useEffect(() => {
     const timer = setInterval(() => {
-      setNowSecs(Math.floor(Date.now() / 1000));
+      setNowSecs(readClockSecs());
     }, 1000);
     return () => clearInterval(timer);
   }, []);
@@ -165,6 +171,13 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
       return;
     }
 
+    if (DEMO_MODE) {
+      setTxAction("open");
+      setTxStage("error");
+      setTxError(DEMO_TX_NOTICE);
+      return;
+    }
+
     const activeAddress = address ?? (await connect());
     if (!activeAddress) return;
 
@@ -190,6 +203,13 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
     if (!selectedOrder || !selectedQuote) return;
     setTxError(null);
     setTxReceipt(null);
+
+    if (DEMO_MODE) {
+      setTxAction("fill");
+      setTxStage("error");
+      setTxError(DEMO_TX_NOTICE);
+      return;
+    }
 
     const activeAddress = address ?? (await connect());
     if (!activeAddress) return;
@@ -256,13 +276,14 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
           <div className="flex items-center gap-2.5 text-[13px]">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
-              <strong>Simulated / Cached</strong> — Displaying deterministic Testnet seed (
+              <strong>{SIMULATED_LABEL}</strong> — Displaying deterministic Testnet seed (
               {snapshot.fallbackReason ?? "Soroban RPC temporarily unreachable"}).
             </span>
           </div>
           <button
             type="button"
             onClick={handleRefresh}
+            hidden={DEMO_MODE}
             disabled={refreshing}
             className="sluice-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
             style={{
@@ -298,6 +319,8 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <StatusBadge
+            testId="app-protocol-status"
+            simulated={isSimulated}
             variant={isFrozen ? "frozen" : "active"}
             label={
               isFrozen
@@ -310,6 +333,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
           <button
             type="button"
             onClick={handleRefresh}
+            hidden={DEMO_MODE}
             disabled={refreshing}
             className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
             style={{
@@ -340,6 +364,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
         oraclePrice={snapshot.oraclePrice}
         oracleConfig={snapshot.oracleConfig}
         nowSecs={nowSecs}
+        simulated={isSimulated}
       />
 
       {/* Zero-Wallet Sea-Mist Callout for Judges & Visitors */}
@@ -436,6 +461,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                       key={order.orderId}
                       type="button"
                       data-testid={`app-order-row-${order.orderId}`}
+                      data-demo={isSimulated ? "simulated" : undefined}
                       onClick={() => setSelectedOrderId(order.orderId)}
                       className="sluice-btn w-full text-left rounded-[12px] p-4 cursor-pointer block"
                       style={{
@@ -558,6 +584,8 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
 
               {/* Compact Proof-of-Reserves Summary Card */}
               <div
+                data-testid="app-reserve-summary"
+                data-demo={isSimulated ? "simulated" : undefined}
                 className="rounded-[12px] p-4"
                 style={{
                   backgroundColor: "var(--surface-subtle)",
@@ -598,6 +626,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
             /* Open Exit Form */
             <form
               data-testid="app-open-exit-form"
+              data-demo={isSimulated ? "simulated" : undefined}
               onSubmit={(e) => {
                 e.preventDefault();
                 void handleOpenExit();
@@ -769,6 +798,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
         {/* Right Column: Sticky Dutch Auction Inspector (normal flow on mobile 390x844) */}
         <section
           data-testid="app-auction-inspector"
+          data-demo={isSimulated ? "simulated" : undefined}
           aria-label="Dutch Auction Inspector"
           className="w-full flex-1 lg:sticky lg:top-[88px] lg:self-start"
         >

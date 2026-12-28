@@ -11,6 +11,8 @@ export type BadgeVariant =
 interface StatusBadgeProps {
   variant: BadgeVariant;
   label?: string;
+  testId?: string;
+  simulated?: boolean;
 }
 
 const VARIANT_CONFIG: Record<
@@ -67,11 +69,13 @@ const VARIANT_CONFIG: Record<
   },
 };
 
-export function StatusBadge({ variant, label }: StatusBadgeProps) {
+export function StatusBadge({ variant, label, testId, simulated }: StatusBadgeProps) {
   const cfg = VARIANT_CONFIG[variant];
   const Icon = cfg.Icon;
   return (
     <span
+      data-testid={testId}
+      data-demo={simulated ? "simulated" : undefined}
       className="tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium leading-none whitespace-nowrap"
       style={{
         color: cfg.color,

@@ -9,6 +9,7 @@ interface OracleHealthStripProps {
   oraclePrice: OraclePriceSnapshot | null;
   oracleConfig: OracleConfigSnapshot;
   nowSecs: number;
+  simulated: boolean;
 }
 
 export function OracleHealthStrip({
@@ -17,6 +18,7 @@ export function OracleHealthStrip({
   oraclePrice,
   oracleConfig,
   nowSecs,
+  simulated,
 }: OracleHealthStripProps) {
   const feedAgeSecs = oraclePrice ? Math.max(0, nowSecs - oraclePrice.timestamp) : null;
   const spreadBps = oraclePrice ? oraclePrice.deviationBps : null;
@@ -24,6 +26,7 @@ export function OracleHealthStrip({
   return (
     <section
       data-testid="oracle-health-strip"
+      data-demo={simulated ? "simulated" : undefined}
       aria-label="Dual-Oracle Health"
       className="rounded-[12px] overflow-hidden"
       style={{
