@@ -481,6 +481,8 @@ export function ExitBoardClient({ initialSnapshot, pending }: ExitBoardClientPro
             </Link>
           </p>
         )}
+        {/* The room "Technical details" will take, so that nothing below moves. */}
+        {waiting && <div aria-hidden="true" className="mt-3 h-[44px]" />}
         {selectedOrder && selectedQuote && (
           <Details>
             <p className="tabular-nums">

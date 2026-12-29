@@ -332,10 +332,13 @@ export function StatsClient({ initialSnapshot, pending }: StatsClientProps) {
                         <button
                           type="button"
                           onClick={() => void handleCopy(id)}
-                          aria-label={`${copied ? "Copied" : "Copy"} ${name} contract ID`}
                           className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] px-2 font-mono text-[13px]"
                         >
                           <span>{truncateAddress(id, 4, 4)}</span>
+                          {/* Read after the address, which stays part of the button's name. */}
+                          <span className="sr-only">
+                            {copied ? "Copied" : "Copy"} {name} contract ID
+                          </span>
                           {copied ? (
                             <Check className="h-4 w-4" aria-hidden="true" />
                           ) : (
