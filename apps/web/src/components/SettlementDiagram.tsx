@@ -2,29 +2,18 @@ import { TokenIcon } from "./TokenIcon";
 
 export function SettlementDiagram() {
   return (
-    <div
-      className="rounded-[14px] p-5 sm:p-7"
-      style={{
-        backgroundColor: "var(--surface)",
-        border: "1px solid var(--line)",
-      }}
-    >
+    <div className="sl-card">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-        <div className="flex items-center gap-2.5">
-          <span className="sluice-tick" aria-hidden="true" />
-          <span className="sluice-eyebrow">
-            Settlement Flow · 1-Tx Direct Swap &amp; 2-Layer Clawback Lock
-          </span>
-        </div>
-        <span className="font-mono text-[11px]" style={{ color: "var(--ink-dim)" }}>
-          Soroban Protocol 30 · $0 Parked USDC
+        <h3 className="t-h3">One transaction, two locks</h3>
+        <span className="text-[14px]" style={{ color: "var(--ink-secondary)" }}>
+          Settlement Flow · Soroban Protocol 30 · $0 Parked USDC
         </span>
       </div>
 
       {/* Desktop & Tablet SVG Architecture Diagram */}
       <svg
         viewBox="0 0 960 264"
-        className="hidden sm:block w-full h-auto"
+        className="hidden lg:block w-full h-auto"
         role="img"
         aria-label="Sluice 1-tx atomic direct settlement and two-layer SAC clawback circuit breaker diagram"
       >
@@ -34,10 +23,8 @@ export function SettlementDiagram() {
           y="24"
           width="236"
           height="96"
-          rx="10"
-          fill="var(--canvas)"
-          stroke="var(--line-strong)"
-          strokeWidth="1.2"
+          rx="18"
+          fill="var(--inner)"
         />
         <image href="/tokens/usdy.png" x="28" y="36" width="20" height="20" />
         <text x="54" y="50" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.4" fontWeight="500">
@@ -56,8 +43,8 @@ export function SettlementDiagram() {
           y="16"
           width="296"
           height="112"
-          rx="12"
-          fill="var(--canvas)"
+          rx="18"
+          fill="var(--inner)"
           stroke="var(--accent)"
           strokeWidth="1.8"
         />
@@ -81,10 +68,8 @@ export function SettlementDiagram() {
           y="24"
           width="236"
           height="96"
-          rx="10"
-          fill="var(--canvas)"
-          stroke="var(--line-strong)"
-          strokeWidth="1.2"
+          rx="18"
+          fill="var(--inner)"
         />
         <image href="/tokens/usdc.svg" x="728" y="36" width="20" height="20" />
         <text x="754" y="50" fontSize="10" fill="var(--ink-dim)" letterSpacing="1.4" fontWeight="500">
@@ -128,10 +113,8 @@ export function SettlementDiagram() {
           y="166"
           width="448"
           height="82"
-          rx="10"
-          fill="var(--surface-subtle)"
-          stroke="var(--line)"
-          strokeWidth="1.2"
+          rx="18"
+          fill="var(--inner)"
         />
         <image href="/protocols/reflector.png" x="28" y="176" width="18" height="18" />
         <image href="/protocols/chainlink.svg" x="50" y="176" width="18" height="18" />
@@ -151,7 +134,7 @@ export function SettlementDiagram() {
           y="166"
           width="448"
           height="82"
-          rx="10"
+          rx="18"
           fill="var(--status-frozen-bg)"
           stroke="var(--status-frozen-border)"
           strokeWidth="1.2"
@@ -172,13 +155,9 @@ export function SettlementDiagram() {
       </svg>
 
       {/* Mobile Stacked Architectural Flow (390px legible fallback) */}
-      <div className="sm:hidden space-y-3">
+      <div className="space-y-3 lg:hidden">
         <div
-          className="rounded-[10px] p-3.5"
-          style={{
-            backgroundColor: "var(--canvas)",
-            border: "1px solid var(--line-strong)",
-          }}
+          className="sl-inner"
         >
           <div className="flex items-center gap-2">
             <TokenIcon asset="usdy" size="xs" roundedFull />
@@ -193,11 +172,8 @@ export function SettlementDiagram() {
         </div>
 
         <div
-          className="rounded-[10px] p-3.5"
-          style={{
-            backgroundColor: "var(--canvas)",
-            border: "1.5px solid var(--accent)",
-          }}
+          className="sl-inner"
+          style={{ border: "2px solid var(--accent)" }}
         >
           <div className="flex items-center gap-2">
             <TokenIcon asset="sluice" size="xs" />
@@ -217,11 +193,7 @@ export function SettlementDiagram() {
         </div>
 
         <div
-          className="rounded-[10px] p-3.5"
-          style={{
-            backgroundColor: "var(--canvas)",
-            border: "1px solid var(--line-strong)",
-          }}
+          className="sl-inner"
         >
           <div className="flex items-center gap-2">
             <TokenIcon asset="usdc" size="xs" roundedFull />
@@ -236,11 +208,7 @@ export function SettlementDiagram() {
         </div>
 
         <div
-          className="rounded-[10px] p-3.5"
-          style={{
-            backgroundColor: "var(--surface-subtle)",
-            border: "1px solid var(--line)",
-          }}
+          className="sl-inner"
         >
           <div className="flex items-center gap-1.5">
             <TokenIcon asset="reflector" size="xs" />
@@ -256,11 +224,8 @@ export function SettlementDiagram() {
         </div>
 
         <div
-          className="rounded-[10px] p-3.5"
-          style={{
-            backgroundColor: "var(--status-frozen-bg)",
-            border: "1px solid var(--status-frozen-border)",
-          }}
+          className="rounded-[18px] p-[18px]"
+          style={{ backgroundColor: "var(--status-frozen-bg)" }}
         >
           <p className="sluice-eyebrow" style={{ color: "var(--status-frozen)" }}>
             Layer 2 · SAC Clawback Circuit Breaker

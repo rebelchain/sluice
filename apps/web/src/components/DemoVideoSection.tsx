@@ -43,18 +43,15 @@ export function DemoVideoSection() {
     <section
       aria-label="Sluice 2-minute walkthrough video"
       data-testid="home-demo-video-section"
-      className="space-y-4"
+      className="space-y-8"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">2m 10s Product Walkthrough · 1080p60</span>
-          </div>
-          <h2
-            className="mt-2 text-[clamp(1.4rem,2.3vw,1.95rem)] font-medium leading-[1.12] tracking-[-0.025em]"
-            style={{ color: "var(--ink)" }}
-          >
+          <p className="sl-tag">
+            <span>Video</span>
+            <span>2m 10s Product Walkthrough · 1080p60</span>
+          </p>
+          <h2 className="t-h2 mt-[18px] max-w-[820px]">
             Watch live 1-tx settlement &amp; clawback auto-freeze on Testnet.
           </h2>
         </div>
@@ -64,12 +61,7 @@ export function DemoVideoSection() {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="home-demo-video-external"
-          className="sluice-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-medium"
-          style={{
-            backgroundColor: "var(--surface)",
-            color: "var(--ink)",
-            border: "1px solid var(--line-strong)",
-          }}
+          className="sluice-btn sl-btn sl-btn-soft"
         >
           <span>Watch on YouTube</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -77,12 +69,8 @@ export function DemoVideoSection() {
       </div>
 
       <div
-        className="rounded-[14px] p-2.5 sm:p-3.5 space-y-2.5"
-        style={{
-          backgroundColor: "var(--surface)",
-          border: "1px solid var(--line-strong)",
-          boxShadow: "var(--shadow-deep)",
-        }}
+        className="space-y-2.5 rounded-[28px] p-2.5 sm:p-4"
+        style={{ backgroundColor: "var(--surface)" }}
       >
         {/* Top architectural bezel metadata bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-1.5 pt-0.5">
@@ -132,7 +120,7 @@ export function DemoVideoSection() {
 
         {/* 16:9 player viewport. On phones the poster is taller than 16:9, so it sets the height. */}
         <div
-          className={`relative w-full overflow-hidden rounded-[10px] ${playing ? "aspect-video" : "sm:aspect-video"}`}
+          className={`relative w-full overflow-hidden rounded-[18px] ${playing ? "aspect-video" : "sm:aspect-video"}`}
           style={{
             backgroundColor: "var(--canvas)",
             border: "1px solid var(--line)",

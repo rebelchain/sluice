@@ -109,137 +109,140 @@ body {
   vertical-align: middle;
 }
 
-/* Type scale: desktop / tablet / phone */
-.t-display,
-.t-h2,
-.t-h3 {
-  margin: 0;
-  color: inherit;
-  text-wrap: balance;
-}
-.t-display {
-  font-size: 46px;
-  line-height: 1.02;
-  letter-spacing: -0.04em;
-  font-weight: 600;
-}
-.t-h2 {
-  font-size: 36px;
-  line-height: 1.05;
-  letter-spacing: -0.04em;
-  font-weight: 600;
-}
-.t-h3 {
-  font-size: 24px;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  font-weight: 500;
-}
-.t-lead {
-  font-size: 17px;
-  line-height: 1.45;
-  color: var(--ink-secondary);
-}
-.t-accent {
-  color: var(--accent-text);
-}
-.t-big {
-  font-size: 32px;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-@media (min-width: 640px) {
-  .t-display { font-size: 64px; }
-  .t-h2 { font-size: 44px; }
-  .t-lead { font-size: 18px; }
-  .t-big { font-size: 40px; }
-}
-@media (min-width: 1024px) {
-  .t-display { font-size: 88px; line-height: 1; }
-  .t-h2 { font-size: 56px; line-height: 1.03; }
-  .t-h3 { font-size: 28px; }
-  .t-lead { font-size: 20px; }
-}
+/* In the components layer, so that Tailwind utilities can still override them. */
+@layer components {
+  /* Type scale: desktop / tablet / phone */
+  .t-display,
+  .t-h2,
+  .t-h3 {
+    margin: 0;
+    color: inherit;
+    text-wrap: balance;
+  }
+  .t-display {
+    font-size: 46px;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    font-weight: 600;
+  }
+  .t-h2 {
+    font-size: 36px;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    font-weight: 600;
+  }
+  .t-h3 {
+    font-size: 24px;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    font-weight: 500;
+  }
+  .t-lead {
+    font-size: 17px;
+    line-height: 1.45;
+    color: var(--ink-secondary);
+  }
+  .t-accent {
+    color: var(--accent-text);
+  }
+  .t-big {
+    font-size: 32px;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 640px) {
+    .t-display { font-size: 64px; }
+    .t-h2 { font-size: 44px; }
+    .t-lead { font-size: 18px; }
+    .t-big { font-size: 40px; }
+  }
+  @media (min-width: 1024px) {
+    .t-display { font-size: 88px; line-height: 1; }
+    .t-h2 { font-size: 56px; line-height: 1.03; }
+    .t-h3 { font-size: 28px; }
+    .t-lead { font-size: 20px; }
+  }
 
-/* Layout and surfaces */
-.sl-wrap {
-  max-width: 1180px;
-  margin-left: auto;
-  margin-right: auto;
-  padding-left: 16px;
-  padding-right: 16px;
-}
-@media (min-width: 640px) {
-  .sl-wrap { padding-left: 24px; padding-right: 24px; }
-}
-.sl-section {
-  padding-top: 80px;
-}
-@media (min-width: 1024px) {
-  .sl-section { padding-top: 110px; }
-}
-.sl-card {
-  background: var(--surface);
-  border-radius: 28px;
-  padding: 20px;
-}
-@media (min-width: 640px) {
-  .sl-card { padding: 28px; }
-}
-.sl-inner {
-  background: var(--inner);
-  border-radius: 18px;
-  padding: 18px;
-  box-shadow: var(--shadow-soft);
-}
-.sl-dark {
-  background: var(--dark);
-  color: var(--dark-ink);
-}
-.sl-tag {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 500;
-}
-.sl-tag > span {
-  border-radius: 7px;
-  padding: 4px 10px;
-  background: var(--nav-bg);
-}
-.sl-tag > span:first-child {
-  background: var(--accent);
-  color: #FFFFFF;
-}
+  /* Layout and surfaces */
+  .sl-wrap {
+    max-width: 1180px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  @media (min-width: 640px) {
+    .sl-wrap { padding-left: 24px; padding-right: 24px; }
+  }
+  .sl-section {
+    padding-top: 80px;
+  }
+  @media (min-width: 1024px) {
+    .sl-section { padding-top: 110px; }
+  }
+  .sl-card {
+    background: var(--surface);
+    border-radius: 28px;
+    padding: 20px;
+  }
+  @media (min-width: 640px) {
+    .sl-card { padding: 28px; }
+  }
+  .sl-inner {
+    background: var(--inner);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: var(--shadow-soft);
+  }
+  .sl-dark {
+    background: var(--dark);
+    color: var(--dark-ink);
+  }
+  .sl-tag {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .sl-tag > span {
+    border-radius: 7px;
+    padding: 4px 10px;
+    background: var(--nav-bg);
+  }
+  .sl-tag > span:first-child {
+    background: var(--accent);
+    color: #FFFFFF;
+  }
 
-/* Buttons */
-.sl-btn {
-  display: inline-flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 14px;
-  padding: 10px 20px;
-  font-size: 16px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.sl-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.sl-btn-primary {
-  background: var(--action-bg);
-  color: var(--dark-ink);
-}
-.sl-btn-soft {
-  background: var(--soft);
-  color: var(--ink);
+  /* Buttons */
+  .sl-btn {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 14px;
+    padding: 10px 20px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .sl-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .sl-btn-primary {
+    background: var(--action-bg);
+    color: var(--dark-ink);
+  }
+  .sl-btn-soft {
+    background: var(--soft);
+    color: var(--ink);
+  }
 }
 
 :focus-visible {

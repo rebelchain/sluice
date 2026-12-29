@@ -82,6 +82,8 @@ export function demoSeed(
 export const demoInventory: string[] = [
   "home-protocol-status",
   "home-oracle-ref",
+  "home-how-it-works",
+  "home-example-vault",
   "app-protocol-status",
   "oracle-health-strip",
   "app-order-row-2",
