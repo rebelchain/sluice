@@ -7,6 +7,7 @@ import {
   rpc,
   xdr,
 } from "@stellar/stellar-sdk";
+import { DEMO_MODE, DEMO_TX_NOTICE } from "@/demo/seed";
 import { DEPLOYMENT, EXPLORER_BASE } from "./stellar";
 
 export type TxLifecycleStage =
@@ -76,6 +77,8 @@ async function executeSettlementWrite(params: {
   signTransaction: (txXdr: string) => Promise<string>;
   onStage?: (stage: TxLifecycleStage) => void;
 }): Promise<TxSubmissionReceipt> {
+  if (DEMO_MODE) throw new Error(DEMO_TX_NOTICE);
+
   const { caller, method, args, signTransaction, onStage } = params;
   const server = new rpc.Server(DEPLOYMENT.rpcUrl);
 

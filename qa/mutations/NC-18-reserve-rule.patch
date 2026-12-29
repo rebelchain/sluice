@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/lib/reserve.ts b/apps/web/src/lib/reserve.ts
+index 71f37c8..2dd2043 100644
+--- a/apps/web/src/lib/reserve.ts
++++ b/apps/web/src/lib/reserve.ts
+@@ -14,7 +14,7 @@ export function reserveStatus(state: {
+   if (state.status === "Frozen") {
+     return { standing: "frozen", variant: "frozen", label: "Protocol Frozen", color: "var(--status-frozen)" };
+   }
+-  if (BigInt(state.actualRwaBalance) < BigInt(state.recordedRwaBalance)) {
++  if (false) {
+     return { standing: "mismatch", variant: "mismatch", label: "Reserve Mismatch", color: "var(--status-frozen)" };
+   }
+   return { standing: "verified", variant: "active", label: "Active — Reserves Verified", color: "var(--status-active)" };

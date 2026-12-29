@@ -1,0 +1,191 @@
+[
+  {
+    "id": "NC-01",
+    "patch": "NC-01-stale-chainlink.patch",
+    "test": "cargo test -p price-adapter test_rejects_stale_oracle",
+    "invariant": "INV-1",
+    "expect": "right: Err(Ok(StalePrice))"
+  },
+  {
+    "id": "NC-02",
+    "patch": "NC-02-stale-reflector.patch",
+    "test": "cargo test -p price-adapter test_rejects_stale_oracle",
+    "invariant": "INV-1",
+    "expect": "right: Err(Ok(StalePrice))"
+  },
+  {
+    "id": "NC-03",
+    "patch": "NC-03-deviation-guard.patch",
+    "test": "cargo test -p price-adapter test_rejects_oracle_deviation_over_150_bps",
+    "invariant": "INV-2",
+    "expect": "right: Err(Ok(DeviationExceeded))"
+  },
+  {
+    "id": "NC-04",
+    "patch": "NC-04-auction-floor.patch",
+    "test": "cargo test -p sluice-settlement test_dutch_auction_decay_and_floor_9200_bps",
+    "invariant": "INV-3",
+    "expect": "left: 2450"
+  },
+  {
+    "id": "NC-05",
+    "patch": "NC-05-lp-allowlist.patch",
+    "test": "cargo test -p sluice-settlement test_atomic_fill_rejects_insufficient_balance_and_non_allowlisted_lp",
+    "invariant": "INV-4",
+    "expect": "right: Err(Ok(TakerNotAllowlisted))"
+  },
+  {
+    "id": "NC-06",
+    "patch": "NC-06-slippage-cap.patch",
+    "test": "cargo test -p sluice-settlement test_atomic_fill_rejects_insufficient_balance_and_non_allowlisted_lp",
+    "invariant": "INV-4",
+    "expect": "right: Err(Ok(SlippageExceeded))"
+  },
+  {
+    "id": "NC-07",
+    "patch": "NC-07-inline-reserve-check.patch",
+    "test": "cargo test -p sluice-settlement test_sac_clawback_trips_circuit_breaker_and_freezes_protocol",
+    "invariant": "INV-5",
+    "expect": "right: Err(Ok(ReserveDeficitDetected))"
+  },
+  {
+    "id": "NC-08",
+    "patch": "NC-08-freeze-not-stored.patch",
+    "test": "cargo test -p sluice-settlement test_sac_clawback_trips_circuit_breaker_and_freezes_protocol",
+    "invariant": "INV-5",
+    "expect": "right: Frozen"
+  },
+  {
+    "id": "NC-09",
+    "patch": "NC-09-resume-solvency-gate.patch",
+    "test": "cargo test -p sluice-settlement test_sac_clawback_trips_circuit_breaker_and_freezes_protocol",
+    "invariant": "INV-5",
+    "expect": "right: Err(Ok(ReserveDeficitDetected))"
+  },
+  {
+    "id": "NC-10",
+    "patch": "NC-10-cancel-auth.patch",
+    "test": "cargo test -p sluice-settlement test_cancel_exit_auth_and_double_fill_prevention",
+    "invariant": "INV-6",
+    "expect": "assertion failed: err.is_err()"
+  },
+  {
+    "id": "NC-11",
+    "patch": "NC-11-fill-closed-order.patch",
+    "test": "cargo test -p sluice-settlement test_cancel_exit_auth_and_double_fill_prevention",
+    "invariant": "INV-6",
+    "expect": "right: Err(Ok(OrderNotOpen))"
+  },
+  {
+    "id": "NC-12",
+    "patch": "NC-12-cancel-accounting.patch",
+    "test": "cargo test -p sluice-settlement test_invariant_actual_equals_recorded_balance_across_random_steps",
+    "invariant": "INV-7",
+    "expect": "right: 216530000000"
+  },
+  {
+    "id": "NC-13",
+    "patch": "NC-13-demo-clock.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-08-demo-clock.test.tsx -t 'identical snapshot'",
+    "invariant": "INV-DEMO-1",
+    "expect": "to deeply equal { fetchedAt: 1772352000"
+  },
+  {
+    "id": "NC-14",
+    "patch": "NC-14-demo-reads-network.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-08-demo-clock.test.tsx -t 'without a network call'",
+    "invariant": "INV-DEMO-1",
+    "expect": "to not be called at all, but actually been called 3 times"
+  },
+  {
+    "id": "NC-15",
+    "patch": "NC-15-demo-sends-transaction.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-08-demo-clock.test.tsx -t 'refuses a wallet transaction'",
+    "invariant": "INV-DEMO-1",
+    "expect": "to not be called at all, but actually been called 1 times"
+  },
+  {
+    "id": "NC-16",
+    "patch": "NC-16-cached-label.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-09-cached-label.test.tsx -t 'when the RPC is down'",
+    "invariant": "INV-DEMO-2",
+    "expect": "to contain 'Active \u2014 Reserves Verified Simulated"
+  },
+  {
+    "id": "NC-17",
+    "patch": "NC-17-placeholder-price-label.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-09-cached-label.test.tsx -t 'only the oracle read fails'",
+    "invariant": "INV-DEMO-2",
+    "expect": "to contain 'Ref $0.99990 \u00b7 0 bps Simulated"
+  },
+  {
+    "id": "NC-18",
+    "patch": "NC-18-reserve-rule.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-10-reserve-status.test.tsx -t 'short vault'",
+    "invariant": "INV-UI-1",
+    "expect": "to be 'Reserve Mismatch'"
+  },
+  {
+    "id": "NC-19",
+    "patch": "NC-19-judge-cached-label.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-11-judge-label.test.tsx -t 'when the RPC is down'",
+    "invariant": "INV-UI-2",
+    "expect": "to contain 'Reserves Verified Simulated"
+  },
+  {
+    "id": "NC-20",
+    "patch": "NC-20-judge-stages-not-chained.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-12-judge-chain.test.tsx -t 'walks 01 to 04'",
+    "invariant": "INV-UI-3",
+    "expect": "to be 'Status Active Actual Vault 8.00"
+  },
+  {
+    "id": "NC-21",
+    "patch": "NC-21-judge-freeze-without-deficit.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-12-judge-chain.test.tsx -t 'nothing is short'",
+    "invariant": "INV-UI-3",
+    "expect": "to be 'Status Active Actual Vault 10.00"
+  },
+  {
+    "id": "NC-22",
+    "patch": "NC-22-resume-admin.patch",
+    "test": "cargo test -p sluice-settlement test_resume_requires_admin_auth",
+    "invariant": "INV-8",
+    "expect": "resume_after_reconciliation accepted a non-admin"
+  },
+  {
+    "id": "NC-23",
+    "patch": "NC-23-allowlist-mode-admin.patch",
+    "test": "cargo test -p sluice-settlement test_allowlist_setters_require_admin_auth",
+    "invariant": "INV-8",
+    "expect": "set_allowlist_mode accepted a non-admin"
+  },
+  {
+    "id": "NC-24",
+    "patch": "NC-24-lp-allowlist-admin.patch",
+    "test": "cargo test -p sluice-settlement test_allowlist_setters_require_admin_auth",
+    "invariant": "INV-8",
+    "expect": "set_lp_allowlist accepted a non-admin"
+  },
+  {
+    "id": "NC-25",
+    "patch": "NC-25-open-amount.patch",
+    "test": "cargo test -p sluice-settlement test_open_exit_rejects_invalid_amount_and_duration",
+    "invariant": "INV-9",
+    "expect": "open_exit did not reject the amount"
+  },
+  {
+    "id": "NC-26",
+    "patch": "NC-26-open-duration.patch",
+    "test": "cargo test -p sluice-settlement test_open_exit_rejects_invalid_amount_and_duration",
+    "invariant": "INV-9",
+    "expect": "open_exit did not reject the duration"
+  },
+  {
+    "id": "NC-27",
+    "patch": "NC-27-future-chainlink.patch",
+    "test": "cargo test -p price-adapter test_rejects_future_chainlink_timestamp",
+    "invariant": "INV-1",
+    "expect": "get_price did not reject a future Chainlink timestamp"
+  }
+]

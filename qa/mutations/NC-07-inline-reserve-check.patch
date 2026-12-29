@@ -1,0 +1,13 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..ab45d0f 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -249,7 +249,7 @@ fn require_active(env: &Env) -> Result<(), SettlementError> {
+ fn require_solvency(env: &Env, config: &SettlementConfig) -> Result<(), SettlementError> {
+     let recorded = get_recorded_balance(env);
+     let actual = get_actual_balance(env, config);
+-    if actual < recorded {
++    if actual < 0 && recorded > 0 {
+         return Err(SettlementError::ReserveDeficitDetected);
+     }
+     Ok(())

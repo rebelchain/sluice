@@ -1,0 +1,15 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..e9ef4b0 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -588,10 +588,6 @@ impl SluiceSettlement {
+         let recorded = get_recorded_balance(&env);
+         let actual = get_actual_balance(&env, &config);
+ 
+-        if actual < recorded {
+-            return Err(SettlementError::ReserveDeficitDetected);
+-        }
+-
+         env.storage()
+             .instance()
+             .set(&DataKey::Status, &ProtocolStatus::Active);

@@ -9,6 +9,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import testnetManifest from "@deployments/testnet.json";
+import { DEMO_MODE, DEMO_REASON, demoSeed, nowSecs } from "@/demo/seed";
 
 export const DEPLOYMENT = testnetManifest;
 export const EXPLORER_BASE = "https://stellar.expert/explorer/testnet";
@@ -231,86 +232,29 @@ export function computeDutchAuctionQuote(
  * Always surfaced with explicit "Simulated / Cached" badge in the UI.
  */
 export function buildDemoSeedSnapshot(reason: string): ExitBoardSnapshot {
-  const now = Math.floor(Date.now() / 1000);
-  const order2CreatedAt = now - 840; // 14 minutes elapsed into a 1-hour auction for live decay preview
-  const oraclePrice: OraclePriceSnapshot = {
-    price: "9999250", // $0.9999250
-    basePrice: "9999250",
-    reflectorPrice: "9999000",
-    chainlinkPrice: "9999500",
-    deviationBps: 1,
-    timestamp: now - 42,
-    weekendMode: false,
-  };
-
-  const orders: ExitOrderSnapshot[] = [
-    {
-      orderId: 2,
-      seller: DEPLOYMENT.accounts.holder,
-      rwaAmount: "100000000", // 10.0000 mockUSDY
-      createdAt: order2CreatedAt,
-      durationSecs: 3600,
-      startBps: 9950,
-      floorBps: 9200,
-      status: "Open",
-    },
-    {
-      orderId: 1,
-      seller: DEPLOYMENT.accounts.holder,
-      rwaAmount: "50000000", // 5.0000 mockUSDY
-      createdAt: now - 5400,
-      durationSecs: 3600,
-      startBps: 9950,
-      floorBps: 9200,
-      status: "Filled",
-    },
-  ];
-
-  const q2 = computeDutchAuctionQuote(orders[0], oraclePrice.price, now);
-
-  return {
-    dataSource: "simulated",
-    fallbackReason: reason,
-    fetchedAt: now,
-    oracleHealth: "Healthy",
-    oracleErrorReason: null,
-    oraclePrice,
-    oracleConfig: {
-      reflector: DEPLOYMENT.contracts.reflectorOracle,
-      reflectorAsset: DEPLOYMENT.feeds.reflectorAsset,
-      chainlinkProxy: DEPLOYMENT.contracts.chainlinkProxy,
-      maxStaleness: 90_000,
-      maxDeviationBps: 150,
-      weekendMode: false,
-      weekendHaircutBps: 50,
-    },
-    protocolState: {
-      status: "Active",
-      recordedRwaBalance: "100000000",
-      actualRwaBalance: "100000000",
-      deficit: "0",
-      orderCount: 2,
-      allowlistEnabled: false,
-      lastTripAt: now - 3600,
-    },
-    orders,
-    quotes: {
-      2: {
-        orderId: 2,
-        oraclePrice: oraclePrice.price,
-        discountBps: q2.discountBps,
-        unitPrice: q2.unitPrice,
-        quoteAmount: q2.quoteAmount,
-        elapsedSecs: q2.elapsedSecs,
-      },
-    },
-  };
+  const seed = demoSeed(nowSecs());
+  const quotes: Record<number, QuoteSnapshot> = {};
+  for (const order of seed.orders) {
+    if (order.status !== "Open" || !seed.oraclePrice) continue;
+    const quote = computeDutchAuctionQuote(order, seed.oraclePrice.price, seed.fetchedAt);
+    quotes[order.orderId] = {
+      orderId: order.orderId,
+      oraclePrice: seed.oraclePrice.price,
+      discountBps: quote.discountBps,
+      unitPrice: quote.unitPrice,
+      quoteAmount: quote.quoteAmount,
+      elapsedSecs: quote.elapsedSecs,
+    };
+  }
+  return { ...seed, dataSource: "simulated", fallbackReason: reason, quotes };
 }
 
 export async function readExitBoardSnapshot(timeoutMs = 6500): Promise<ExitBoardSnapshot> {
+  if (DEMO_MODE) return buildDemoSeedSnapshot(DEMO_REASON);
+
   try {
     const server = new rpc.Server(DEPLOYMENT.rpcUrl);
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowSecs();
 
     const [configResult, stateResult, priceOutcome] = await withTimeout(
       Promise.all([

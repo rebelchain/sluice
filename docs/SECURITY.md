@@ -16,21 +16,27 @@ Sluice handles escrowed RWA tokens and atomic USDC settlement on Stellar Soroban
 
 ## Automated test summary
 
-Running `cargo test --workspace` executes 11 tests across both contracts (11 passed, 0 failed, 0 ignored):
+Running `cargo test --workspace` executes 15 tests across both contracts (15 passed, 0 failed, 0 ignored):
 
-- **`price-adapter` (6 tests):**
+- **`price-adapter` (7 tests):**
   - `test_constructor_rejects_invalid_config`
   - `test_rejects_stale_oracle`
   - `test_rejects_oracle_deviation_over_150_bps`
   - `test_rejects_missing_or_non_positive_oracle_prices`
   - `test_happy_path_normalization_and_weekend_haircut`
   - `test_admin_auth_and_config_guards`
-- **`sluice-settlement` (5 tests):**
+  - `test_rejects_future_chainlink_timestamp`
+- **`sluice-settlement` (8 tests):**
   - `test_dutch_auction_decay_and_floor_9200_bps`
   - `test_atomic_fill_rejects_insufficient_balance_and_non_allowlisted_lp`
   - `test_sac_clawback_trips_circuit_breaker_and_freezes_protocol`
   - `test_cancel_exit_auth_and_double_fill_prevention`
   - `test_invariant_actual_equals_recorded_balance_across_random_steps`
+  - `test_resume_requires_admin_auth`
+  - `test_allowlist_setters_require_admin_auth`
+  - `test_open_exit_rejects_invalid_amount_and_duration`
+
+The web app has 31 tests in `apps/web/tests/` (`npm --prefix apps/web test`) covering demo mode, simulation labels, the reserve status shown on `/`, `/app`, `/judge` and `/stats`, and the chaining of simulated `/judge` stages. `bash scripts/negative-controls.sh` applies 27 patches from `qa/mutations/` to the contracts and the web app and requires the matching test to fail, then pass again once the patch is reverted. `scripts/verify.sh` runs neither of these.
 
 ## Audit status
 

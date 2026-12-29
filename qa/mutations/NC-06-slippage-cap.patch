@@ -1,0 +1,16 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..b5b6a15 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -434,10 +434,7 @@ impl SluiceSettlement {
+         if quote.quote_amount <= 0 {
+             return Err(SettlementError::InvalidAmount);
+         }
+-        if quote.quote_amount > max_quote_amount {
+-            return Err(SettlementError::SlippageExceeded);
+-        }
+-
++        
+         // 1-tx atomic settlement immune to ledger-close timestamp jitter:
+         // Pull deterministic max_quote_amount from taker (matches signed Soroban auth tree),
+         // forward exact decayed quote_amount to seller, and refund any surplus back to taker.

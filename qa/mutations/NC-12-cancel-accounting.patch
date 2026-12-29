@@ -1,0 +1,13 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..011a8ac 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -510,7 +510,7 @@ impl SluiceSettlement {
+ 
+         let recorded = get_recorded_balance(&env);
+         let new_recorded = recorded
+-            .checked_sub(order.rwa_amount)
++            .checked_sub(0)
+             .ok_or(SettlementError::Overflow)?;
+         env.storage()
+             .instance()

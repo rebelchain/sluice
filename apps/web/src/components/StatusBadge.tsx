@@ -5,12 +5,15 @@ export type BadgeVariant =
   | "auction"
   | "degraded"
   | "frozen"
+  | "mismatch"
   | "filled"
   | "cancelled";
 
 interface StatusBadgeProps {
   variant: BadgeVariant;
   label?: string;
+  testId?: string;
+  simulated?: boolean;
 }
 
 const VARIANT_CONFIG: Record<
@@ -51,6 +54,13 @@ const VARIANT_CONFIG: Record<
     border: "var(--status-frozen-border)",
     Icon: OctagonAlert,
   },
+  mismatch: {
+    defaultLabel: "Reserve Mismatch",
+    color: "var(--status-frozen)",
+    bg: "var(--status-frozen-bg)",
+    border: "var(--status-frozen-border)",
+    Icon: AlertTriangle,
+  },
   filled: {
     defaultLabel: "Filled",
     color: "var(--status-active)",
@@ -67,11 +77,13 @@ const VARIANT_CONFIG: Record<
   },
 };
 
-export function StatusBadge({ variant, label }: StatusBadgeProps) {
+export function StatusBadge({ variant, label, testId, simulated }: StatusBadgeProps) {
   const cfg = VARIANT_CONFIG[variant];
   const Icon = cfg.Icon;
   return (
     <span
+      data-testid={testId}
+      data-demo={simulated ? "simulated" : undefined}
       className="tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium leading-none whitespace-nowrap"
       style={{
         color: cfg.color,

@@ -130,9 +130,9 @@ export function DemoVideoSection() {
           </div>
         </div>
 
-        {/* 16:9 Player viewport */}
+        {/* 16:9 player viewport. On phones the poster is taller than 16:9, so it sets the height. */}
         <div
-          className="relative aspect-video w-full overflow-hidden rounded-[10px]"
+          className={`relative w-full overflow-hidden rounded-[10px] ${playing ? "aspect-video" : "sm:aspect-video"}`}
           style={{
             backgroundColor: "var(--canvas)",
             border: "1px solid var(--line)",
@@ -154,7 +154,7 @@ export function DemoVideoSection() {
               onClick={() => setPlaying(true)}
               data-testid="home-demo-video-play"
               aria-label="Play Sluice 2 minute 10 second demo video"
-              className="sluice-btn group relative block h-full w-full cursor-pointer overflow-hidden p-0 text-left"
+              className="sluice-btn group relative block w-full cursor-pointer overflow-hidden p-0 text-left sm:h-full"
               style={{ backgroundColor: "var(--canvas)" }}
             >
               {/* Deterministic Warm Limestone 1px architectural grid */}
@@ -191,7 +191,7 @@ export function DemoVideoSection() {
               />
 
               {/* Centered Editorial Poster Composition */}
-              <div className="relative z-10 flex h-full w-full flex-col justify-between p-4 sm:p-7 lg:p-9">
+              <div className="relative z-10 flex w-full flex-col justify-between p-4 max-sm:gap-4 sm:h-full sm:p-7 lg:p-9">
                 {/* Top strip inside poster */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] font-medium"

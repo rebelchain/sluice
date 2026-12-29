@@ -1,0 +1,15 @@
+diff --git a/contracts/price-adapter/src/lib.rs b/contracts/price-adapter/src/lib.rs
+index 27bfb62..6672d99 100644
+--- a/contracts/price-adapter/src/lib.rs
++++ b/contracts/price-adapter/src/lib.rs
+@@ -195,9 +195,7 @@ impl PriceAdapter {
+         if ref_data.timestamp > now || cl_round.timestamp > now {
+             return Err(PriceError::StalePrice);
+         }
+-        if now - ref_data.timestamp > config.max_staleness
+-            || now - cl_round.timestamp > config.max_staleness
+-        {
++        if now - cl_round.timestamp > config.max_staleness {
+             return Err(PriceError::StalePrice);
+         }
+ 

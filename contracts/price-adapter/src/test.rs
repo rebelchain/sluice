@@ -347,3 +347,23 @@ fn test_rejects_missing_or_non_positive_oracle_prices() {
         Err(Ok(PriceError::InvalidPrice))
     );
 }
+
+#[test]
+fn test_rejects_future_chainlink_timestamp() {
+    let env = Env::default();
+    let f = setup(&env, false, 0);
+    let one = I256::from_i128(&env, 1_000_000_000_000_000_000);
+    f.reflector.set_price(&100_000_000_000_000, &BASE_TS);
+
+    // Control: a round stamped with the current ledger time is accepted
+    f.chainlink.set_round(&one, &110, &BASE_TS);
+    assert!(f.adapter.try_get_price().is_ok());
+
+    // One second ahead of the ledger -> StalePrice, not a price and not a crash
+    f.chainlink.set_round(&one, &111, &(BASE_TS + 1));
+    assert_eq!(
+        f.adapter.try_get_price(),
+        Err(Ok(PriceError::StalePrice)),
+        "get_price did not reject a future Chainlink timestamp"
+    );
+}

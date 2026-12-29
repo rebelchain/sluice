@@ -12,6 +12,8 @@ Sluice is a 24/7 instant real-world asset (RWA) exit engine (`T+0` in ~5 seconds
 
 - **Start demo (`http://localhost:3000`):** `npm --prefix apps/web ci && npm --prefix apps/web run dev`
 - **Full verification (`cargo test`, WASM, `tsc`, `next build`, hygiene):** `bash scripts/verify.sh`
+- **Web tests (31, Vitest):** `npm --prefix apps/web ci && npm --prefix apps/web test`
+- **Negative controls (27, needs a clean tree):** `bash scripts/negative-controls.sh`
 - **Optional server-only env vars** (see `apps/web/.env.example`, no secrets required to boot): `JUDGE_ADMIN_SECRET`, `JUDGE_ISSUER_SECRET`, `JUDGE_HOLDER_SECRET`, `JUDGE_LP_SECRET` (only needed to submit live txs from a local `/judge` instance).
 
 ## Verified Stellar Testnet contracts (`deployments/testnet.json`)
@@ -34,6 +36,6 @@ Sluice is a 24/7 instant real-world asset (RWA) exit engine (`T+0` in ~5 seconds
 
 ## Live vs. simulated boundaries
 
-- **Live on Stellar Testnet:** All 6 contracts, 11 Rust unit/invariant tests (`cargo test --workspace`), `/`, `/app`, `/stats` RPC reads, and https://sluice-fawn.vercel.app/judge live executions.
+- **Live on Stellar Testnet:** All 6 contracts, 15 Rust unit/invariant tests (`cargo test --workspace`), `/`, `/app`, `/stats` RPC reads, and https://sluice-fawn.vercel.app/judge live executions.
 - **Testnet substitutions:** Uses clawback-enabled `mockUSDY` SAC and live Testnet `USDC/USD` feeds (`Reflector + Chainlink`, labeled in UI) because Ondo USDY has no Testnet feed.
-- **Local fallback:** Running `apps/web` locally without `JUDGE_*` keys still reads live Testnet on `/`, `/app`, `/stats`, and labels `/judge` runs explicitly as `Simulated`.
+- **Local fallback:** Running `apps/web` locally without `JUDGE_*` keys still reads live Testnet on `/`, `/app`, `/stats`, and labels `/judge` runs explicitly as `Simulated / Cached`.

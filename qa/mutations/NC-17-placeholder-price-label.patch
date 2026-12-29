@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/app/page.tsx b/apps/web/src/app/page.tsx
+index c3e94a6..b204c00 100644
+--- a/apps/web/src/app/page.tsx
++++ b/apps/web/src/app/page.tsx
+@@ -127,7 +127,7 @@ export default async function HomePage() {
+     ? formatUsdFromStroops(snapshot.oraclePrice.price, 5)
+     : "$0.99990";
+   const isCached = snapshot.dataSource === "simulated";
+-  const isPriceCached = isCached || snapshot.oraclePrice === null;
++  const isPriceCached = isCached;
+ 
+   return (
+     <div className="sluice-container space-y-12 sm:space-y-16 pt-2 pb-6">
