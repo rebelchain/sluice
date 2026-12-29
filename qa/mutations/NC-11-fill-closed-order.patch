@@ -1,0 +1,15 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..bc40326 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -415,10 +415,6 @@ impl SluiceSettlement {
+             .get(&DataKey::Order(order_id))
+             .ok_or(SettlementError::OrderNotFound)?;
+ 
+-        if order.status != OrderStatus::Open {
+-            return Err(SettlementError::OrderNotOpen);
+-        }
+-
+         if config.allowlist_enabled {
+             let allowed: bool = env
+                 .storage()

@@ -1,0 +1,13 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..f235880 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -283,7 +283,7 @@ impl SluiceSettlement {
+         seller.require_auth();
+         require_active(&env)?;
+ 
+-        if rwa_amount <= 0 {
++        if false {
+             return Err(SettlementError::InvalidAmount);
+         }
+         if !(MIN_DURATION_SECS..=MAX_DURATION_SECS).contains(&duration_secs) {

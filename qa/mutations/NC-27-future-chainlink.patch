@@ -1,0 +1,13 @@
+diff --git a/contracts/price-adapter/src/lib.rs b/contracts/price-adapter/src/lib.rs
+index 27bfb62..038d265 100644
+--- a/contracts/price-adapter/src/lib.rs
++++ b/contracts/price-adapter/src/lib.rs
+@@ -192,7 +192,7 @@ impl PriceAdapter {
+ 
+         // 3. Staleness guard (rejects age > max_staleness or future timestamps)
+         let now = env.ledger().timestamp();
+-        if ref_data.timestamp > now || cl_round.timestamp > now {
++        if ref_data.timestamp > now {
+             return Err(PriceError::StalePrice);
+         }
+         if now - ref_data.timestamp > config.max_staleness

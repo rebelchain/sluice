@@ -1,0 +1,24 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..d914723 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -360,17 +360,11 @@ impl SluiceSettlement {
+         let now = env.ledger().timestamp();
+         let elapsed_secs = now.saturating_sub(order.created_at);
+ 
+-        let discount_bps = if elapsed_secs >= order.duration_secs {
+-            order.floor_bps
+-        } else {
++        let discount_bps = {
+             let spread = (order.start_bps - order.floor_bps) as u128;
+             let decay = (spread * elapsed_secs as u128) / (order.duration_secs as u128);
+             let decayed = order.start_bps.saturating_sub(decay as u32);
+-            if decayed < order.floor_bps {
+-                order.floor_bps
+-            } else {
+-                decayed
+-            }
++            decayed
+         };
+ 
+         let unit_price = validated

@@ -1,0 +1,12 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..328ea5a 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -608,7 +608,6 @@ impl SluiceSettlement {
+     }
+ 
+     pub fn set_allowlist_mode(env: Env, enabled: bool) -> Result<(), SettlementError> {
+-        require_admin(&env)?;
+         let mut config = get_config(&env);
+         config.allowlist_enabled = enabled;
+         env.storage().instance().set(&DataKey::Config, &config);

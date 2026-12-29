@@ -1,0 +1,12 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..d06fb60 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -616,7 +616,6 @@ impl SluiceSettlement {
+     }
+ 
+     pub fn set_lp_allowlist(env: Env, lp: Address, allowed: bool) -> Result<(), SettlementError> {
+-        require_admin(&env)?;
+         env.storage()
+             .persistent()
+             .set(&DataKey::AllowedLp(lp.clone()), &allowed);

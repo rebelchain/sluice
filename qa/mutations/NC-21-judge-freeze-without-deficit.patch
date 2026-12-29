@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/JudgeTourClient.tsx b/apps/web/src/components/JudgeTourClient.tsx
+index 77547b2..c875202 100644
+--- a/apps/web/src/components/JudgeTourClient.tsx
++++ b/apps/web/src/components/JudgeTourClient.tsx
+@@ -166,7 +166,7 @@ function buildSimulatedFallback(
+     vault = owed;
+   }
+   const deficit = owed > vault ? owed - vault : 0n;
+-  if (stage.id === "reconcile" && deficit > 0n) after.status = "Frozen";
++  if (stage.id === "reconcile") after.status = "Frozen";
+   if (stage.id === "resume") after.status = "Active";
+   after.actualRwaBalance = vault.toString();
+   after.deficit = deficit.toString();

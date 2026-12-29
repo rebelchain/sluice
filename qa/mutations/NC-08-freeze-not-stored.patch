@@ -1,0 +1,14 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..981985b 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -546,9 +546,6 @@ impl SluiceSettlement {
+ 
+         if actual < recorded {
+             let deficit = recorded.saturating_sub(actual);
+-            env.storage()
+-                .instance()
+-                .set(&DataKey::Status, &ProtocolStatus::Frozen);
+             env.storage().instance().set(&DataKey::Deficit, &deficit);
+             env.storage()
+                 .instance()

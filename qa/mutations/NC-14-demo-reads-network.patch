@@ -1,0 +1,12 @@
+diff --git a/apps/web/src/lib/stellar.ts b/apps/web/src/lib/stellar.ts
+index ae71927..f561c48 100644
+--- a/apps/web/src/lib/stellar.ts
++++ b/apps/web/src/lib/stellar.ts
+@@ -250,7 +250,6 @@ export function buildDemoSeedSnapshot(reason: string): ExitBoardSnapshot {
+ }
+ 
+ export async function readExitBoardSnapshot(timeoutMs = 6500): Promise<ExitBoardSnapshot> {
+-  if (DEMO_MODE) return buildDemoSeedSnapshot(DEMO_REASON);
+ 
+   try {
+     const server = new rpc.Server(DEPLOYMENT.rpcUrl);

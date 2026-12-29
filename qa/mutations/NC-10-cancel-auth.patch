@@ -1,0 +1,12 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..23df7e5 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -498,7 +498,6 @@ impl SluiceSettlement {
+             .get(&DataKey::Order(order_id))
+             .ok_or(SettlementError::OrderNotFound)?;
+ 
+-        order.seller.require_auth();
+         require_active(&env)?;
+ 
+         if order.status != OrderStatus::Open {

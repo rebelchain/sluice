@@ -1,0 +1,13 @@
+diff --git a/contracts/price-adapter/src/lib.rs b/contracts/price-adapter/src/lib.rs
+index 27bfb62..c410157 100644
+--- a/contracts/price-adapter/src/lib.rs
++++ b/contracts/price-adapter/src/lib.rs
+@@ -223,7 +223,7 @@ impl PriceAdapter {
+             .ok_or(PriceError::Overflow)?;
+         let deviation_bps = u32::try_from(deviation_bps_i128).map_err(|_| PriceError::Overflow)?;
+ 
+-        if deviation_bps > config.max_deviation_bps {
++        if deviation_bps > MAX_DEVIATION_BPS_LIMIT {
+             return Err(PriceError::DeviationExceeded);
+         }
+ 

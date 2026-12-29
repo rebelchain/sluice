@@ -1,0 +1,12 @@
+diff --git a/contracts/sluice-settlement/src/lib.rs b/contracts/sluice-settlement/src/lib.rs
+index c9b939f..0c3721e 100644
+--- a/contracts/sluice-settlement/src/lib.rs
++++ b/contracts/sluice-settlement/src/lib.rs
+@@ -583,7 +583,6 @@ impl SluiceSettlement {
+     }
+ 
+     pub fn resume_after_reconciliation(env: Env) -> Result<(), SettlementError> {
+-        require_admin(&env)?;
+         let config = get_config(&env);
+         let recorded = get_recorded_balance(&env);
+         let actual = get_actual_balance(&env, &config);
