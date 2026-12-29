@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/components/scene.ts b/apps/web/src/components/scene.ts
-index 1c67e8d..a705600 100644
+index 2e990b5..9be72de 100644
 --- a/apps/web/src/components/scene.ts
 +++ b/apps/web/src/components/scene.ts
 @@ -184,7 +184,7 @@ export function sceneAt(seconds: number): SceneState {
@@ -10,4 +10,4 @@ index 1c67e8d..a705600 100644
 +    vault.lock = ramp(u, 0.4, 1);
      vault.under = u > 0.9 && u < 2.9;
      rwa.amount = amount(CLAWED);
-     rwa.toIssuer = ramp(u, 1, 2.3);
+     rwa.toVault = 1; // it starts inside the vault
