@@ -393,7 +393,9 @@ export function ExitBoardClient({ initialSnapshot, pending }: ExitBoardClientPro
                 <div>
                   <p style={muted}>Pay now</p>
                   <p className={bigFigure}>
-                    {selectedQuote ? quoted(selectedQuote.quoteAmount) : "…"}{" "}
+                    <span style={selectedQuote && !priced ? muted : undefined}>
+                      {selectedQuote ? quoted(selectedQuote.quoteAmount) : "…"}
+                    </span>{" "}
                     <span className={unit} style={muted}>USDC</span>
                   </p>
                 </div>
