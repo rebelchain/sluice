@@ -52,4 +52,11 @@ describe("RT-13 INV-UI-5: the scene matches what the contract does", () => {
     expect(end.vault.lock).toBe(1);
     expect([formatStroops(end.vault.held, 2), formatStroops(end.vault.owed, 2)]).toEqual(["8.00", "10.00"]);
   });
+
+  it("takes the clawed tokens out of the vault, not from a bystander", () => {
+    const leaving = EVERY_FRAME.map(sceneAt).filter((s) => s.step === 3 && s.rwa.opacity > 0);
+    expect(leaving.length).toBeGreaterThan(60);
+    // toVault 1 and toBuyer 0 is the centre of the vault; toIssuer then lifts the chip.
+    for (const { rwa } of leaving) expect([rwa.toVault, rwa.toBuyer]).toEqual([1, 0]);
+  });
 });

@@ -187,6 +187,7 @@ export function sceneAt(seconds: number): SceneState {
     vault.lock = ramp(u, 3, 3.6);
     vault.under = u > 0.9 && u < 2.9;
     rwa.amount = amount(CLAWED);
+    rwa.toVault = 1; // it starts inside the vault
     rwa.toIssuer = ramp(u, 1, 2.3);
     rwa.opacity = u < 0.9 ? 0 : u < 2.5 ? 1 : 1 - ramp(u, 2.5, 2.9);
     opacity.seller = 1 - 0.7 * fade;
