@@ -7,8 +7,7 @@ import { ArrowUpRight, LogOut, Menu, X } from "lucide-react";
 import { useWallet } from "./WalletProvider";
 import { truncateAddress } from "@/lib/format";
 import { DEMO_MODE, SIMULATED_LABEL } from "@/demo/seed";
-
-const GITHUB_REPO_URL = "https://github.com/rebelchain/sluice";
+import { GITHUB_REPO_URL } from "./links";
 
 function GitHubMark({ className }: { className?: string }) {
   return (

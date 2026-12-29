@@ -3,9 +3,8 @@
 import { useState } from "react";
 import { ArrowUpRight, Play } from "lucide-react";
 import { TokenIcon } from "./TokenIcon";
+import { YOUTUBE_VIDEO_ID, YOUTUBE_WATCH_URL } from "./links";
 
-const YOUTUBE_VIDEO_ID = "YN8mNa0HR9g";
-const YOUTUBE_WATCH_URL = `https://youtu.be/${YOUTUBE_VIDEO_ID}`;
 const YOUTUBE_EMBED_URL = `https://www.youtube-nocookie.com/embed/${YOUTUBE_VIDEO_ID}?autoplay=1&rel=0`;
 
 const CHAPTERS = [

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { DEMO_MODE } from "@/demo/seed";
+import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { WalletProvider } from "@/components/WalletProvider";
 
@@ -40,6 +41,7 @@ export default function RootLayout({
         <WalletProvider>
           <Navbar />
           <main className="pt-[var(--nav-space)] pb-16">{children}</main>
+          <Footer />
         </WalletProvider>
       </body>
     </html>

@@ -6,6 +6,7 @@ import { formatStroops, formatUsdFromStroops, truncateAddress } from "@/lib/form
 import { reserveStatus } from "@/lib/reserve";
 import { StatusBadge } from "@/components/StatusBadge";
 import { HowItWorksScene } from "@/components/HowItWorksScene";
+import { ClosingPanel } from "@/components/ClosingPanel";
 import { ExitSimulator } from "@/components/ExitSimulator";
 import { DemoVideoSection } from "@/components/DemoVideoSection";
 import { TokenIcon, type AssetKey } from "@/components/TokenIcon";
@@ -136,7 +137,7 @@ export default async function HomePage() {
     raw ? formatUsdFromStroops(raw, 5) : "Unavailable";
   const maxDriftPct = (snapshot.oracleConfig?.maxDeviationBps ?? 150) / 100;
   return (
-    <div className="pb-4">
+    <div>
       {/* 1. Hero */}
       <section className="relative -mt-[var(--nav-space)] overflow-hidden pb-4 pt-[calc(var(--nav-space)+50px)] text-center lg:pb-[70px] lg:pt-[calc(var(--nav-space)+40px)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
@@ -496,20 +497,9 @@ export default async function HomePage() {
       </section>
 
       {/* 7. Closing panel */}
-      <section aria-label="Start the judge tour" className="sl-section">
-        <div className="sl-wrap">
-          <div className="sl-dark rounded-[36px] px-6 py-14 text-center lg:py-20">
-            <h2 className="t-h2">
-              Four stages.
-              <br />
-              {DEMO_MODE ? "No wallet." : "No wallet. Real Testnet."}
-            </h2>
-            <Link href="/judge" className="sluice-btn sl-btn mt-[30px]" style={{ background: "var(--dark-ink)", color: "var(--ink)" }}>
-              Start the judge tour
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ClosingPanel
+        text={`Four stages ${DEMO_MODE ? "" : "with real transactions "}on Stellar Testnet. You need no wallet.`}
+      />
     </div>
   );
 }
