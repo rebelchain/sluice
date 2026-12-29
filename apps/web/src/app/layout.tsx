@@ -40,7 +40,7 @@ export default function RootLayout({
       <body className="min-h-screen">
         <WalletProvider>
           <Navbar />
-          <main className="pt-[88px] pb-16">{children}</main>
+          <main className="pt-[100px] pb-16">{children}</main>
           {DEMO_MODE && (
             // Fixed, so that the label is in every screenshot at every scroll position.
             <div className="pointer-events-none fixed bottom-4 left-4 z-50">

@@ -84,7 +84,7 @@ export function StatusBadge({ variant, label, testId, simulated }: StatusBadgePr
     <span
       data-testid={testId}
       data-demo={simulated ? "simulated" : undefined}
-      className="tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-medium leading-none whitespace-nowrap"
+      className="tabular-nums inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium leading-none whitespace-nowrap"
       style={{
         color: cfg.color,
         backgroundColor: cfg.bg,

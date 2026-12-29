@@ -241,8 +241,8 @@ export function DemoVideoSection() {
                   <span
                     className="inline-flex min-h-[54px] items-center gap-3 rounded-full py-2.5 pl-2.5 pr-6 text-[14.5px] font-medium"
                     style={{
-                      backgroundColor: "var(--nav-bg)",
-                      color: "var(--nav-ink)",
+                      backgroundColor: "var(--action-bg)",
+                      color: "var(--dark-ink)",
                       border: "1px solid var(--line-strong)",
                       boxShadow: "var(--shadow-deep)",
                     }}
