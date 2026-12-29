@@ -429,3 +429,117 @@ fn test_invariant_actual_equals_recorded_balance_across_random_steps() {
         assert_eq!(state.deficit, 0);
     }
 }
+
+// The admin functions: a mocked signature of anyone else is refused, the admin's is accepted.
+#[test]
+fn test_resume_requires_admin_auth() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let f = setup(&env, false);
+
+    let deposit = 1_000 * STROOPS;
+    f.rwa_sac_admin.mint(&f.seller, &deposit);
+    f.settlement.open_exit(&f.seller, &deposit, &3_600);
+    f.rwa_sac_admin.clawback(&f.settlement.address, &STROOPS);
+    f.settlement.reconcile_and_trip();
+    f.rwa_sac_admin.mint(&f.settlement.address, &STROOPS);
+
+    let outsider = Address::generate(&env);
+    let refused = f
+        .settlement
+        .mock_auths(&[MockAuth {
+            address: &outsider,
+            invoke: &MockAuthInvoke {
+                contract: &f.settlement.address,
+                fn_name: "resume_after_reconciliation",
+                args: ().into_val(&env),
+                sub_invokes: &[],
+            },
+        }])
+        .try_resume_after_reconciliation();
+    assert!(refused.is_err(), "resume_after_reconciliation accepted a non-admin");
+    assert_eq!(f.settlement.get_protocol_state().status, ProtocolStatus::Frozen);
+
+    // The same call with the admin's signature succeeds
+    f.settlement
+        .mock_auths(&[MockAuth {
+            address: &f.admin,
+            invoke: &MockAuthInvoke {
+                contract: &f.settlement.address,
+                fn_name: "resume_after_reconciliation",
+                args: ().into_val(&env),
+                sub_invokes: &[],
+            },
+        }])
+        .resume_after_reconciliation();
+    assert_eq!(f.settlement.get_protocol_state().status, ProtocolStatus::Active);
+}
+
+#[test]
+fn test_allowlist_setters_require_admin_auth() {
+    let env = Env::default();
+    let f = setup(&env, false);
+    let outsider = Address::generate(&env);
+    let lp = Address::generate(&env);
+
+    let mode = MockAuthInvoke {
+        contract: &f.settlement.address,
+        fn_name: "set_allowlist_mode",
+        args: (true,).into_val(&env),
+        sub_invokes: &[],
+    };
+    let refused = f
+        .settlement
+        .mock_auths(&[MockAuth { address: &outsider, invoke: &mode }])
+        .try_set_allowlist_mode(&true);
+    assert!(refused.is_err(), "set_allowlist_mode accepted a non-admin");
+    assert!(!f.settlement.get_protocol_state().allowlist_enabled);
+
+    f.settlement
+        .mock_auths(&[MockAuth { address: &f.admin, invoke: &mode }])
+        .set_allowlist_mode(&true);
+    assert!(f.settlement.get_protocol_state().allowlist_enabled);
+
+    let allow = MockAuthInvoke {
+        contract: &f.settlement.address,
+        fn_name: "set_lp_allowlist",
+        args: (lp.clone(), true).into_val(&env),
+        sub_invokes: &[],
+    };
+    let refused = f
+        .settlement
+        .mock_auths(&[MockAuth { address: &outsider, invoke: &allow }])
+        .try_set_lp_allowlist(&lp, &true);
+    assert!(refused.is_err(), "set_lp_allowlist accepted a non-admin");
+
+    f.settlement
+        .mock_auths(&[MockAuth { address: &f.admin, invoke: &allow }])
+        .set_lp_allowlist(&lp, &true);
+}
+
+#[test]
+fn test_open_exit_rejects_invalid_amount_and_duration() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let f = setup(&env, false);
+    f.rwa_sac_admin.mint(&f.seller, &(10 * STROOPS));
+
+    for amount in [0, -1] {
+        assert_eq!(
+            f.settlement.try_open_exit(&f.seller, &amount, &3_600),
+            Err(Ok(SettlementError::InvalidAmount)),
+            "open_exit did not reject the amount {amount}"
+        );
+    }
+    for duration in [MIN_DURATION_SECS - 1, MAX_DURATION_SECS + 1] {
+        assert_eq!(
+            f.settlement.try_open_exit(&f.seller, &STROOPS, &duration),
+            Err(Ok(SettlementError::InvalidDuration)),
+            "open_exit did not reject the duration {duration}"
+        );
+    }
+
+    // Control: both limits themselves are accepted
+    f.settlement.open_exit(&f.seller, &STROOPS, &MIN_DURATION_SECS);
+    f.settlement.open_exit(&f.seller, &STROOPS, &MAX_DURATION_SECS);
+}
