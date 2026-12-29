@@ -2,104 +2,62 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  Loader2,
-  OctagonAlert,
-  RefreshCw,
-  ShieldAlert,
-  Wallet,
-} from "lucide-react";
-import {
-  DEMO_MODE,
-  DEMO_TX_NOTICE,
-  SIMULATED_LABEL,
-  nowSecs as readClockSecs,
-} from "@/demo/seed";
-import {
-  DEPLOYMENT,
-  EXPLORER_BASE,
-  readExitBoardSnapshot,
-  type ExitBoardSnapshot,
-} from "@/lib/stellar";
-import {
-  submitReconcileReserves,
-  type TxLifecycleStage,
-  type TxSubmissionReceipt,
-} from "@/lib/stellar-tx";
+import { ArrowUpRight, Check, CheckCircle2, Copy, ExternalLink, Loader2, ShieldAlert, Wallet } from "lucide-react";
+import { DEMO_MODE, DEMO_TX_NOTICE, nowSecs as readClockSecs } from "@/demo/seed";
+import { DEPLOYMENT, EXPLORER_BASE, readExitBoardSnapshot, type ExitBoardSnapshot } from "@/lib/stellar";
+import { submitReconcileReserves, type TxLifecycleStage, type TxSubmissionReceipt } from "@/lib/stellar-tx";
 import { formatStroops, truncateAddress } from "@/lib/format";
 import { reserveStatus } from "@/lib/reserve";
 import { useWallet } from "./WalletProvider";
 import { StatusBadge } from "./StatusBadge";
 import { OracleHealthStrip } from "./OracleHealthStrip";
+import { Arrive, Details, FallbackBanner, FrozenBanner, PageHead, WAITING, after, muted } from "./PageParts";
 import { TokenIcon, type AssetKey } from "./TokenIcon";
 
 interface StatsClientProps {
-  initialSnapshot: ExitBoardSnapshot;
+  /** A finished reading, or none while `pending` is still out. */
+  initialSnapshot?: ExitBoardSnapshot;
+  pending?: Promise<ExitBoardSnapshot>;
 }
 
-const CONTRACT_REGISTRY: ReadonlyArray<{
-  name: string;
-  asset: AssetKey;
-  role: string;
-  id: string;
-}> = [
-  {
-    name: "sluice-settlement",
-    asset: "sluice",
-    role: "Dutch Auction escrow & 2-layer SAC clawback circuit breaker",
-    id: DEPLOYMENT.contracts.sluiceSettlement,
-  },
-  {
-    name: "price-adapter",
-    asset: "stellar",
-    role: "Dual-oracle normalizer (14dp/18dp → 7dp) + staleness/spread guards",
-    id: DEPLOYMENT.contracts.priceAdapter,
-  },
-  {
-    name: "mockUSDY SAC",
-    asset: "usdy",
-    role: "Revocable & clawback-enabled RWA Stellar Asset Contract",
-    id: DEPLOYMENT.contracts.mockUsdySac,
-  },
-  {
-    name: "USDC SAC",
-    asset: "usdc",
-    role: "Classic Stellar Testnet USDC settlement asset",
-    id: DEPLOYMENT.contracts.usdcSac,
-  },
-  {
-    name: "Reflector SEP-40",
-    asset: "reflector",
-    role: "Primary decentralized Stellar oracle feed (14 decimals)",
-    id: DEPLOYMENT.contracts.reflectorOracle,
-  },
-  {
-    name: "Chainlink Proxy",
-    asset: "chainlink",
-    role: "Cross-validation reference oracle feed (18 decimals)",
-    id: DEPLOYMENT.contracts.chainlinkProxy,
-  },
+type Contract = [name: string, asset: AssetKey, role: string, id: string];
+
+const C = DEPLOYMENT.contracts;
+const CONTRACT_GROUPS: Array<[string, Contract[]]> = [
+  [
+    "Sluice contracts",
+    [
+      ["Settlement", "sluice", "Holds the tokens, runs the auction and the lock", C.sluiceSettlement],
+      ["Price adapter", "stellar", "Compares the two price sources", C.priceAdapter],
+    ],
+  ],
+  [
+    "Tokens and price feeds it uses",
+    [
+      ["mockUSDY", "usdy", "Test token the issuer can take back", C.mockUsdySac],
+      ["USDC", "usdc", "Testnet USDC paid to sellers", C.usdcSac],
+      ["Reflector", "reflector", "Main price source", C.reflectorOracle],
+      ["Chainlink", "chainlink", "Second price source", C.chainlinkProxy],
+    ],
+  ],
 ];
 
 const RECONCILE_STAGE_LABELS: Record<TxLifecycleStage, string> = {
   idle: "",
-  simulating: "Simulating reconcile_and_trip()…",
+  simulating: "Simulating the check…",
   awaiting_signature: "Awaiting wallet signature…",
   submitting: "Submitting to Stellar Testnet…",
-  confirmed: "Reconciliation confirmed on-chain",
-  error: "Reconciliation failed",
+  confirmed: "Check confirmed on-chain",
+  error: "Check failed",
 };
 
-export function StatsClient({ initialSnapshot }: StatsClientProps) {
+export function StatsClient({ initialSnapshot, pending }: StatsClientProps) {
   const { address, connect, signTransaction } = useWallet();
-  const [snapshot, setSnapshot] = useState<ExitBoardSnapshot>(initialSnapshot);
-  const [nowSecs, setNowSecs] = useState<number>(initialSnapshot.fetchedAt);
+  const [reading, setSnapshot] = useState<ExitBoardSnapshot | null>(initialSnapshot ?? null);
+  const [nowSecs, setNowSecs] = useState<number>(initialSnapshot?.fetchedAt ?? 0);
   const [refreshing, setRefreshing] = useState(false);
+  const waiting = reading === null;
+  const snapshot = reading ?? WAITING;
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [reconcileStage, setReconcileStage] = useState<TxLifecycleStage>("idle");
@@ -112,6 +70,11 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  const handleArrive = (first: ExitBoardSnapshot) => {
+    setSnapshot(first);
+    setNowSecs(first.fetchedAt);
+  };
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -158,545 +121,249 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
       await handleRefresh();
     } catch (err) {
       setReconcileStage("error");
-      setReconcileError(
-        err instanceof Error ? err.message : "Failed to submit reconcile_and_trip",
-      );
+      setReconcileError(err instanceof Error ? err.message : "Failed to submit reconcile_and_trip");
     }
   }, [address, connect, handleRefresh, signTransaction]);
 
   const isFrozen = snapshot.protocolState.status === "Frozen";
   const isSimulated = snapshot.dataSource === "simulated";
-  const actualBig = BigInt(snapshot.protocolState.actualRwaBalance);
-  const recordedBig = BigInt(snapshot.protocolState.recordedRwaBalance);
-  const liveShortfall = recordedBig > actualBig ? recordedBig - actualBig : 0n;
+  const actual = BigInt(snapshot.protocolState.actualRwaBalance);
+  const recorded = BigInt(snapshot.protocolState.recordedRwaBalance);
+  const missing = recorded > actual ? recorded - actual : BigInt(snapshot.protocolState.deficit);
   const reserves = reserveStatus(snapshot.protocolState);
+  const safe = reserves.standing === "verified";
   const reconcileBusy =
     reconcileStage === "simulating" ||
     reconcileStage === "awaiting_signature" ||
     reconcileStage === "submitting";
 
+  // Both bars are measured against the larger of the two figures.
+  const top = actual > recorded ? actual : recorded;
+  const width = (value: bigint) => `${top > 0n ? Number((value * 1000n) / top) / 10 : 0}%`;
+  const bars = [
+    ["Holds", actual, "var(--accent)"],
+    ["Owes sellers", recorded, "var(--dark-ink)"],
+  ] as const;
+
   return (
-    <div className="sluice-container space-y-6">
-      {/* Global Frozen Banner */}
+    <div className="sl-wrap pb-6">
+      {pending && <Arrive pending={pending} onArrive={handleArrive} />}
+      <PageHead
+        tag="Reserves"
+        note="Read from Stellar Testnet"
+        lines={["What the vault holds,", "and what it owes"]}
+        lead="Every trade checks these two numbers. If the vault holds less, trading stops."
+        retry={isSimulated}
+        busy={refreshing}
+        onRefresh={() => void handleRefresh()}
+        badge={
+          waiting ? (
+            <span className="text-[14px]" style={muted}>Reading Stellar Testnet…</span>
+          ) : (
+            <StatusBadge testId="stats-protocol-status" simulated={isSimulated} variant={reserves.variant} label={reserves.label} />
+          )
+        }
+      />
       {isFrozen && (
-        <div
-          data-testid="banner-protocol-frozen"
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] px-4 py-3.5 sm:px-5"
-          style={{
-            backgroundColor: "var(--status-frozen-bg)",
-            border: "1px solid var(--status-frozen-border)",
-            color: "var(--status-frozen)",
-          }}
+        <FrozenBanner
+          action={
+            <Link href="/judge" className="sluice-btn sl-btn sl-btn-primary">
+              Recover in the live demo
+            </Link>
+          }
         >
-          <div className="flex items-start gap-3">
-            <OctagonAlert className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <p className="text-[14px] font-medium">
-                Protocol Frozen — Clawback Deficit Detected
-              </p>
-              <p className="tabular-nums mt-0.5 text-[13px]">
-                Recorded escrow deficit:{" "}
-                <strong>{formatStroops(snapshot.protocolState.deficit, 4)} mockUSDY</strong>.
-                Solvency-gated <code className="font-mono">resume_after_reconciliation</code>{" "}
-                remains locked until reserves match recorded liabilities.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/judge"
-            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center rounded-full px-4 text-[12px] font-medium"
-            style={{
-              backgroundColor: "var(--action-bg)",
-              color: "var(--action-ink)",
-            }}
-          >
-            Recover in the live demo
-          </Link>
-        </div>
+          Recorded escrow deficit: <strong>{formatStroops(snapshot.protocolState.deficit, 4)} mockUSDY</strong>. Resume
+          stays locked until reserves match what is owed.
+        </FrozenBanner>
       )}
-
-      {/* RPC Fallback Banner */}
       {isSimulated && (
-        <div
-          data-testid="banner-rpc-fallback"
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] px-4 py-3 sm:px-5"
-          style={{
-            backgroundColor: "var(--status-degraded-bg)",
-            border: "1px solid var(--status-degraded-border)",
-            color: "var(--status-degraded)",
-          }}
-        >
-          <div className="flex items-center gap-2.5 text-[13px]">
-            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              <strong>{SIMULATED_LABEL}</strong> — Displaying deterministic Testnet seed (
-              {snapshot.fallbackReason ?? "Soroban RPC temporarily unreachable"}).
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => void handleRefresh()}
-            hidden={DEMO_MODE}
-            disabled={refreshing}
-            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
-            style={{
-              backgroundColor: "var(--action-bg)",
-              color: "var(--action-ink)",
-            }}
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-            <span>{refreshing ? "Retrying…" : "Retry Live RPC"}</span>
-          </button>
-        </div>
+        <FallbackBanner reason={snapshot.fallbackReason} busy={refreshing} onRetry={() => void handleRefresh()} />
       )}
 
-      {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-2">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">Proof of Reserves · Protocol Telemetry</span>
-          </div>
-          <h1 className="mt-2.5 text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.08] tracking-[-0.025em]">
-            <span className="font-light" style={{ color: "var(--ink-dim)" }}>
-              Escrow solvency &amp;{" "}
-            </span>
-            <span className="font-medium" style={{ color: "var(--ink)" }}>
-              clawback circuit breaker.
-            </span>
-          </h1>
-        </div>
+      <div className="mt-9 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <section
+          data-testid="stats-por-strip"
+          data-demo={isSimulated ? "simulated" : undefined}
+          aria-label="Proof of Reserves"
+          className="sl-dark sl-enter rounded-[34px] p-5 sm:p-[34px]"
+          style={after(460)}
+        >
+          {!waiting && !safe && (
+            <p className="mb-6">
+              <StatusBadge variant={reserves.variant} label={reserves.label} onDark />
+            </p>
+          )}
+          {bars.map(([label, value, color], i) => (
+            <div key={label} className={i ? "mt-8" : undefined}>
+              <p className="flex items-end justify-between gap-3">
+                <span className="text-[18px]" style={{ color: "var(--dark-muted)" }}>{label}</span>
+                <span className="tabular-nums text-[44px] font-semibold leading-none tracking-[-0.03em] sm:text-[60px]">
+                  {waiting ? "…" : formatStroops(value, 2)}
+                </span>
+              </p>
+              <div className="mt-3 h-5 overflow-hidden rounded-full" style={{ background: "var(--dark-track)" }}>
+                {!waiting && (
+                  <div className="sl-grow h-full rounded-full" style={{ width: width(value), background: color, ...after(i * 150) }} />
+                )}
+              </div>
+            </div>
+          ))}
+          <p className="mt-8 flex justify-between gap-3 border-t pt-5 text-[18px]" style={{ borderColor: "var(--dark-line)" }}>
+            <span style={{ color: "var(--dark-muted)" }}>Missing</span>
+            <strong className="tabular-nums" style={{ color: safe ? undefined : "var(--status-frozen-on-dark)" }}>
+              {waiting ? "…" : formatStroops(missing, 2)} mockUSDY
+            </strong>
+          </p>
+        </section>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <StatusBadge
-            testId="stats-protocol-status"
-            simulated={isSimulated}
-            variant={reserves.variant}
-            label={reserves.label}
-          />
-          <button
-            type="button"
-            onClick={() => void handleRefresh()}
-            hidden={DEMO_MODE}
-            disabled={refreshing}
-            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
-            style={{
-              backgroundColor: "var(--surface)",
-              color: "var(--ink)",
-              border: "1px solid var(--line-strong)",
-            }}
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-            <span>{refreshing ? "Syncing…" : "Refresh On-Chain"}</span>
-          </button>
-        </div>
+        <section aria-label="Check it yourself" className="sl-card sl-enter flex flex-col" style={after(540)}>
+          <h2 className="t-h3">Anyone can run the check</h2>
+          <p className="mt-3 leading-[1.5]" style={muted}>
+            One call compares both numbers on-chain. If tokens are missing, the contract freezes.
+          </p>
+          <div className="mt-auto pt-6">
+            <button
+              type="button"
+              data-testid="stats-reconcile-btn"
+              onClick={() => void handleReconcile()}
+              disabled={waiting || reconcileBusy}
+              className="sluice-btn sl-btn sl-btn-primary w-full"
+            >
+              {reconcileBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : address ? (
+                <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Wallet className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>
+                {reconcileBusy
+                  ? RECONCILE_STAGE_LABELS[reconcileStage]
+                  : address
+                    ? "Run the check"
+                    : "Connect wallet to check"}
+              </span>
+            </button>
+            {reconcileStage === "error" && reconcileError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-[14px] px-4 py-3 text-[14px] [overflow-wrap:anywhere]"
+                style={{ backgroundColor: "var(--status-frozen-bg)", color: "var(--status-frozen)" }}
+              >
+                {reconcileError}
+              </p>
+            )}
+            {reconcileReceipt && (
+              <p
+                role="status"
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[14px] px-4 text-[14px] font-medium"
+                style={{ backgroundColor: "var(--status-active-bg)", color: "var(--status-active)" }}
+              >
+                <span className="inline-flex min-h-[44px] items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Check confirmed on ledger ({truncateAddress(reconcileReceipt.hash, 6, 5)})
+                </span>
+                <a
+                  href={reconcileReceipt.explorerUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1 underline underline-offset-2"
+                >
+                  View on Stellar Expert
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              </p>
+            )}
+            <Link href="/judge" className="sluice-btn sl-btn sl-btn-soft mt-2.5 w-full">
+              See it lock in the live demo
+            </Link>
+            <Details>
+              <p>
+                The button calls <code className="font-mono text-[13px]">reconcile_and_trip()</code>, which needs no
+                permission. It compares <code className="font-mono text-[13px]">actual_rwa_balance</code> with{" "}
+                <code className="font-mono text-[13px]">recorded_rwa_balance</code>. Resuming uses{" "}
+                <code className="font-mono text-[13px]">resume_after_reconciliation</code>.
+              </p>
+              {!waiting && (
+                <p className="tabular-nums">
+                  Contract status: {snapshot.protocolState.status}. Total orders: {snapshot.protocolState.orderCount}.{" "}
+                  {snapshot.protocolState.allowlistEnabled ? "Buyer allowlist is on." : "Any buyer may fill."}
+                </p>
+              )}
+            </Details>
+          </div>
+        </section>
       </div>
 
-      {/* Bordered 4-Column Proof of Reserves Strip */}
-      <section
-        data-testid="stats-por-strip"
-        data-demo={isSimulated ? "simulated" : undefined}
-        aria-label="Proof of Reserves"
-        className="rounded-[12px] overflow-hidden"
-        style={{
-          backgroundColor: "var(--surface)",
-          border: "1px solid var(--line)",
-        }}
-      >
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
-          style={{ borderBottom: "1px solid var(--line)" }}
-        >
-          <div className="flex items-center gap-2.5">
-            <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">
-              Vault Solvency Invariant: Actual Vault Balance &gt;= Owed to Sellers
-            </span>
-          </div>
+      <div className="mt-4" data-reveal="card">
+        <OracleHealthStrip
+          oracleHealth={snapshot.oracleHealth}
+          oracleErrorReason={snapshot.oracleErrorReason}
+          oraclePrice={snapshot.oraclePrice}
+          oracleConfig={snapshot.oracleConfig}
+          nowSecs={nowSecs}
+          simulated={isSimulated}
+          waiting={waiting}
+        />
+      </div>
 
-          <button
-            type="button"
-            data-testid="stats-reconcile-btn"
-            onClick={() => void handleReconcile()}
-            disabled={reconcileBusy}
-            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-2 rounded-full px-4 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-65"
-            style={{
-              backgroundColor: "var(--action-bg)",
-              color: "var(--action-ink)",
-            }}
-          >
-            {reconcileBusy ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : address ? (
-              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            <span>
-              {reconcileBusy
-                ? RECONCILE_STAGE_LABELS[reconcileStage]
-                : address
-                  ? "Reconcile Reserves"
-                  : "Connect Wallet to Reconcile Reserves"}
-            </span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 lg:grid-cols-4">
-          <div
-            className="p-4 sm:p-5"
-            style={{
-              borderRight: "1px solid var(--line)",
-              borderBottom: "1px solid var(--line)",
-            }}
-          >
-            <div className="flex items-center gap-1.5">
-              <TokenIcon asset="usdy" size="xs" roundedFull />
-              <p className="sluice-eyebrow">Actual Vault Balance</p>
-            </div>
-            <p
-              className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
-              style={{ color: "var(--ink)" }}
-            >
-              {formatStroops(snapshot.protocolState.actualRwaBalance, 4)}
-            </p>
-            <p className="mt-1.5 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-              mockUSDY in vault (<code className="font-mono text-[11px]">actual_rwa_balance</code>)
-            </p>
-          </div>
-
-          <div
-            className="p-4 sm:p-5 lg:border-r"
-            style={{
-              borderColor: "var(--line)",
-              borderBottom: "1px solid var(--line)",
-            }}
-          >
-            <div className="flex items-center gap-1.5">
-              <TokenIcon asset="usdy" size="xs" roundedFull />
-              <p className="sluice-eyebrow">Owed to Sellers</p>
-            </div>
-            <p
-              className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
-              style={{ color: "var(--ink)" }}
-            >
-              {formatStroops(snapshot.protocolState.recordedRwaBalance, 4)}
-            </p>
-            <p className="mt-1.5 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-              mockUSDY owed (<code className="font-mono text-[11px]">recorded_rwa_balance</code>)
-            </p>
-          </div>
-
-          <div
-            className="p-4 sm:p-5"
-            style={{
-              borderRight: "1px solid var(--line)",
-              borderBottom: "1px solid var(--line)",
-            }}
-          >
-            <p className="sluice-eyebrow">Live Deficit</p>
-            <p
-              className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
-              style={{ color: reserves.color }}
-            >
-              {formatStroops(
-                liveShortfall > 0n ? liveShortfall : snapshot.protocolState.deficit,
-                4,
-              )}
-            </p>
-            <p className="mt-1.5 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-              mockUSDY clawback shortfall
-            </p>
-          </div>
-
-          <div
-            className="p-4 sm:p-5"
-            style={{
-              borderBottom: "1px solid var(--line)",
-            }}
-          >
-            <p className="sluice-eyebrow">Circuit Breaker</p>
-            <p
-              className="mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
-              style={{ color: reserves.color }}
-            >
-              {snapshot.protocolState.status}
-            </p>
-            <p className="tabular-nums mt-1.5 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-              Total orders: {snapshot.protocolState.orderCount} ·{" "}
-              {snapshot.protocolState.allowlistEnabled ? "Allowlist ON" : "Open LPs"}
-            </p>
-          </div>
-        </div>
-
-        {/* Permissionless Reconcile Helper / Status Row */}
-        <div
-          className="px-4 py-3 sm:px-5 text-[13px] flex flex-wrap items-center justify-between gap-2"
-          style={{
-            backgroundColor: "var(--canvas)",
-            color: "var(--ink-secondary)",
-          }}
-        >
-          <span>
-            <code className="font-mono text-[12px]">reconcile_and_trip()</code> is permissionless:
-            anyone can call it to compare live SAC holdings against recorded escrow liabilities and
-            freeze the contract if an issuer clawback occurred.
-          </span>
-          {!address && (
-            <span className="text-[12px]" style={{ color: "var(--ink-dim)" }}>
-              No wallet connected? Connect above or test zero-wallet in{" "}
-              <Link href="/judge" className="underline underline-offset-2 font-medium" style={{ color: "var(--ink)" }}>
-                the live demo
-              </Link>
-              .
-            </span>
-          )}
-        </div>
-
-        {reconcileStage === "error" && reconcileError && (
-          <div
-            role="alert"
-            className="px-4 py-3 sm:px-5 text-[12px]"
-            style={{
-              backgroundColor: "var(--status-frozen-bg)",
-              color: "var(--status-frozen)",
-              borderTop: "1px solid var(--status-frozen-border)",
-            }}
-          >
-            {reconcileError}
-          </div>
-        )}
-
-        {reconcileReceipt && (
-          <div
-            className="px-4 py-3 sm:px-5 text-[12px] flex flex-wrap items-center justify-between gap-2"
-            style={{
-              backgroundColor: "var(--status-active-bg)",
-              color: "var(--status-active)",
-              borderTop: "1px solid var(--status-active-border)",
-            }}
-          >
-            <span className="inline-flex items-center gap-1.5 font-medium">
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Reconciliation confirmed on ledger ({truncateAddress(reconcileReceipt.hash, 8, 6)})
-            </span>
-            <a
-              href={reconcileReceipt.explorerUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 underline underline-offset-2 font-medium"
-            >
-              <span>View on Stellar Expert</span>
-              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          </div>
-        )}
-      </section>
-
-      {/* Dual-Oracle Health Strip */}
-      <OracleHealthStrip
-        oracleHealth={snapshot.oracleHealth}
-        oracleErrorReason={snapshot.oracleErrorReason}
-        oraclePrice={snapshot.oraclePrice}
-        oracleConfig={snapshot.oracleConfig}
-        nowSecs={nowSecs}
-        simulated={isSimulated}
-      />
-
-      {/* Verified Contract Registry Table */}
-      <section
-        data-testid="stats-contract-table"
-        aria-label="Verified Testnet Contract Registry"
-        className="rounded-[12px] overflow-hidden"
-        style={{
-          backgroundColor: "var(--surface)",
-          border: "1px solid var(--line)",
-        }}
-      >
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-5"
-          style={{ borderBottom: "1px solid var(--line)" }}
-        >
-          <div className="flex items-center gap-2.5">
-            <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">
-              Verified Contract Registry · deployments/testnet.json
-            </span>
-          </div>
-          <span className="font-mono text-[11px]" style={{ color: "var(--ink-dim)" }}>
-            Deployed {DEPLOYMENT.deployedAt}
-          </span>
-        </div>
-
-        {/* Mobile stacked contract cards (< md) */}
-        <div className="md:hidden divide-y" style={{ borderColor: "var(--line-subtle)" }}>
-          {CONTRACT_REGISTRY.map((entry) => {
-            const isCopied = copiedId === entry.id;
-            return (
-              <div
-                key={`mobile-${entry.name}`}
-                className="p-4 space-y-2.5"
-                style={{ borderBottom: "1px solid var(--line-subtle)" }}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <TokenIcon asset={entry.asset} size="sm" />
-                      <p className="text-[14px] font-medium" style={{ color: "var(--ink)" }}>
-                        {entry.name}
-                      </p>
-                    </div>
-                    <p className="mt-1 text-[12.5px] leading-[1.45]" style={{ color: "var(--ink-secondary)" }}>
-                      {entry.role}
-                    </p>
-                  </div>
-                </div>
-                <p
-                  className="font-mono text-[12px] rounded-[6px] px-2.5 py-1.5 inline-block"
-                  style={{
-                    backgroundColor: "var(--canvas)",
-                    color: "var(--ink)",
-                    border: "1px solid var(--line)",
-                  }}
-                >
-                  {truncateAddress(entry.id, 10, 10)}
-                </p>
-                <div className="grid grid-cols-2 gap-2 pt-0.5">
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy(entry.id)}
-                    aria-label={isCopied ? `Copied ${entry.name} contract ID` : `Copy ID of ${entry.name}`}
-                    className="sluice-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium cursor-pointer"
-                    style={{
-                      backgroundColor: "var(--canvas)",
-                      color: isCopied ? "var(--status-active)" : "var(--ink)",
-                      border: "1px solid var(--line-strong)",
-                    }}
-                  >
-                    {isCopied ? (
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    <span>{isCopied ? "Copied" : "Copy ID"}</span>
-                  </button>
-                  <a
-                    href={`${EXPLORER_BASE}/contract/${entry.id}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="sluice-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium"
-                    style={{
-                      backgroundColor: "var(--canvas)",
-                      color: "var(--ink-secondary)",
-                      border: "1px solid var(--line)",
-                    }}
-                  >
-                    <span>Explorer</span>
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Desktop & Tablet table (>= md) */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr
-                style={{
-                  borderBottom: "1px solid var(--line)",
-                  backgroundColor: "var(--canvas)",
-                }}
-              >
-                <th className="sluice-eyebrow px-4 py-3 sm:px-5">Contract</th>
-                <th className="sluice-eyebrow px-4 py-3">Role</th>
-                <th className="sluice-eyebrow px-4 py-3">Testnet Contract ID</th>
-                <th className="sluice-eyebrow px-4 py-3 sm:px-5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CONTRACT_REGISTRY.map((entry) => {
-                const isCopied = copiedId === entry.id;
-                return (
-                  <tr
-                    key={entry.name}
-                    style={{ borderBottom: "1px solid var(--line-subtle)" }}
-                  >
-                    <td
-                      className="px-4 py-3.5 sm:px-5 text-[14px] font-medium whitespace-nowrap"
-                      style={{ color: "var(--ink)" }}
+      <div data-testid="stats-contract-table" className="mt-4">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {CONTRACT_GROUPS.map(([title, rows]) => (
+            <section key={title} aria-label={title} className="sl-card" data-reveal="card">
+              <h2 className="t-h3">{title}</h2>
+              <ul className="sl-inner mt-5 !py-2">
+                {rows.map(([name, asset, role, id]) => {
+                  const copied = copiedId === id;
+                  return (
+                    <li
+                      key={id}
+                      className="flex flex-wrap items-center justify-between gap-x-3 py-3 [&+&]:border-t"
+                      style={{ borderColor: "var(--line-subtle)" }}
                     >
-                      <span className="inline-flex items-center gap-2.5">
-                        <TokenIcon asset={entry.asset} size="sm" />
-                        <span>{entry.name}</span>
+                      <span className="flex min-w-0 flex-1 basis-[210px] items-center gap-3">
+                        <TokenIcon asset={asset} size="lg" />
+                        <span>
+                          <strong className="block text-[16px] font-semibold">{name}</strong>
+                          <span className="block text-[14px] leading-[1.35]" style={muted}>{role}</span>
+                        </span>
                       </span>
-                    </td>
-                    <td
-                      className="px-4 py-3.5 text-[13px] min-w-[220px]"
-                      style={{ color: "var(--ink-secondary)" }}
-                    >
-                      {entry.role}
-                    </td>
-                    <td
-                      className="px-4 py-3.5 font-mono text-[12px] whitespace-nowrap"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      {truncateAddress(entry.id, 8, 8)}
-                    </td>
-                    <td className="px-4 py-3.5 sm:px-5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
+                      <span className="flex items-center">
                         <button
                           type="button"
-                          onClick={() => void handleCopy(entry.id)}
-                          aria-label={`${isCopied ? "Copied" : "Copy"} ${entry.name} contract ID`}
-                          className="sluice-btn inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 text-[12px] font-medium cursor-pointer"
-                          style={{
-                            backgroundColor: "var(--canvas)",
-                            color: isCopied ? "var(--status-active)" : "var(--ink)",
-                            border: "1px solid var(--line-strong)",
-                          }}
+                          onClick={() => void handleCopy(id)}
+                          aria-label={`${copied ? "Copied" : "Copy"} ${name} contract ID`}
+                          className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[12px] px-2 font-mono text-[13px]"
                         >
-                          {isCopied ? (
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{truncateAddress(id, 4, 4)}</span>
+                          {copied ? (
+                            <Check className="h-4 w-4" aria-hidden="true" />
                           ) : (
-                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Copy className="h-4 w-4" aria-hidden="true" />
                           )}
-                          <span>{isCopied ? "Copied" : "Copy"}</span>
                         </button>
-
                         <a
-                          href={`${EXPLORER_BASE}/contract/${entry.id}`}
+                          href={`${EXPLORER_BASE}/contract/${id}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="sluice-btn inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 text-[12px] font-medium"
-                          style={{
-                            backgroundColor: "var(--canvas)",
-                            color: "var(--ink-secondary)",
-                            border: "1px solid var(--line)",
-                          }}
+                          aria-label={`Open ${name} on Stellar Expert`}
+                          className="grid h-11 w-11 place-items-center rounded-[12px]"
                         >
-                          <span>Explorer</span>
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
                         </a>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </div>
-      </section>
+        <p className="mt-3 text-[14px] [overflow-wrap:anywhere]" style={muted}>
+          Verified on Testnet, listed in <code className="font-mono text-[13px]">deployments/testnet.json</code>. Deployed{" "}
+          {DEPLOYMENT.deployedAt}.
+        </p>
+      </div>
     </div>
   );
 }
