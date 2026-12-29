@@ -65,10 +65,13 @@ export function MotionLayer() {
     // The keyboard never lands on something that cannot be seen.
     const showFocused = (event: FocusEvent) => {
       for (let e = event.target as HTMLElement | null; e; e = e.parentElement) {
-        if (e.dataset.mv === undefined) continue;
-        waiting.delete(e);
-        observer.unobserve(e);
-        delete e.dataset.mv;
+        if (e.dataset.mv !== undefined) {
+          waiting.delete(e);
+          observer.unobserve(e);
+          delete e.dataset.mv;
+        }
+        // Taking the attribute away does not stop a fade that has already begun.
+        e.getAnimations().forEach((animation) => animation.finish());
       }
     };
     document.addEventListener("focusin", showFocused);
