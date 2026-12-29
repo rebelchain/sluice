@@ -1,5 +1,5 @@
 diff --git a/apps/web/src/lib/reserve.ts b/apps/web/src/lib/reserve.ts
-index 71f37c8..2dd2043 100644
+index 030dcbd..eb8a931 100644
 --- a/apps/web/src/lib/reserve.ts
 +++ b/apps/web/src/lib/reserve.ts
 @@ -14,7 +14,7 @@ export function reserveStatus(state: {
@@ -10,4 +10,4 @@ index 71f37c8..2dd2043 100644
 +  if (false) {
      return { standing: "mismatch", variant: "mismatch", label: "Reserve Mismatch", color: "var(--status-frozen)" };
    }
-   return { standing: "verified", variant: "active", label: "Active — Reserves Verified", color: "var(--status-active)" };
+   return { standing: "verified", variant: "active", label: "Reserves Verified", color: "var(--status-active)" };

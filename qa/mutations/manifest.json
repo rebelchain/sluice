@@ -109,7 +109,7 @@
     "patch": "NC-16-cached-label.patch",
     "test": "cd apps/web && npx vitest run tests/rt-09-cached-label.test.tsx -t 'when the RPC is down'",
     "invariant": "INV-DEMO-2",
-    "expect": "to contain 'Active \u2014 Reserves Verified Simulated"
+    "expect": "to contain 'Reserves Verified Simulated"
   },
   {
     "id": "NC-17",
