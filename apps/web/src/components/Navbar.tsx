@@ -50,7 +50,7 @@ export function Navbar() {
         <div className="flex items-center gap-2.5 shrink-0">
           <Link
             href="/"
-            className="flex min-h-[44px] md:min-h-0 items-center gap-2 text-[15px] font-medium tracking-[-0.02em] whitespace-nowrap"
+            className="flex min-h-[44px] lg:min-h-0 items-center gap-2 text-[15px] font-medium tracking-[-0.02em] whitespace-nowrap"
             style={{ color: "var(--nav-ink)" }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -84,7 +84,7 @@ export function Navbar() {
         </div>
 
         {/* Center: Desktop route links */}
-        <div className="hidden md:flex items-center gap-1">
+        <div className="hidden lg:flex items-center gap-1">
           {NAV_LINKS.map((item) => {
             const active =
               item.href === "/"
@@ -108,7 +108,7 @@ export function Navbar() {
         </div>
 
         {/* Right: GitHub source link + Single solid pill CTA (Stellar Wallets Kit) */}
-        <div className="hidden md:flex items-center gap-2 shrink-0">
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
           <a
             href={GITHUB_REPO_URL}
             target="_blank"
@@ -180,7 +180,7 @@ export function Navbar() {
           onClick={() => setDrawerOpen((prev) => !prev)}
           aria-expanded={drawerOpen}
           aria-label={drawerOpen ? "Close navigation menu" : "Open navigation menu"}
-          className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
+          className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
           style={{ color: "var(--nav-ink)" }}
         >
           {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -190,7 +190,7 @@ export function Navbar() {
       {/* Mobile drawer */}
       {drawerOpen && (
         <div
-          className="pointer-events-auto mx-auto mt-2 max-w-[1060px] rounded-[14px] p-3 md:hidden"
+          className="pointer-events-auto mx-auto mt-2 max-w-[1060px] rounded-[14px] p-3 lg:hidden"
           style={{
             backgroundColor: "var(--nav-bg)",
             boxShadow: "var(--shadow-deep)",

@@ -438,7 +438,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                   boxShadow: isSelected ? "var(--shadow-deep)" : "none",
                 }}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span
                       className="tabular-nums inline-flex h-6 min-w-[26px] items-center justify-center rounded-[3px] px-1.5 text-[12px] font-semibold shrink-0"
