@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/scene.ts b/apps/web/src/components/scene.ts
+index 1c67e8d..a705600 100644
+--- a/apps/web/src/components/scene.ts
++++ b/apps/web/src/components/scene.ts
+@@ -184,7 +184,7 @@ export function sceneAt(seconds: number): SceneState {
+     vault.level = 1 - 0.2 * ramp(u, 1, 1.6);
+     vault.value = amount(vault.held);
+     vault.note = `of ${amount(OWED)} owed`;
+-    vault.lock = ramp(u, 3, 3.6);
++    vault.lock = ramp(u, 0.4, 1);
+     vault.under = u > 0.9 && u < 2.9;
+     rwa.amount = amount(CLAWED);
+     rwa.toIssuer = ramp(u, 1, 2.3);

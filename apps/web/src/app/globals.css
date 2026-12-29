@@ -311,3 +311,294 @@ body {
     transform: none;
   }
 }
+
+/* The "How it works" scene. Sizes come from SCENE_LAYOUT in components/scene.ts. */
+@layer components {
+  .sc {
+    background: var(--surface);
+    border-radius: 28px;
+    padding: 8px;
+  }
+  @media (min-width: 640px) {
+    .sc { border-radius: 34px; padding: 16px; }
+  }
+  .sc-frame {
+    position: relative;
+    container-type: inline-size;
+  }
+  .sc-stage {
+    --height: var(--wide-height);
+    --cy: var(--wide-cy);
+    --side: var(--wide-side);
+    --vault: var(--wide-vault);
+    --usdc-y: var(--wide-usdc-y);
+    --usdc-drop: var(--wide-usdc-drop);
+    --price-y: var(--wide-price-y);
+    --issuer-y: var(--wide-issuer-y);
+    position: relative;
+    height: var(--height);
+    overflow: hidden;
+    border-radius: 24px;
+    background: radial-gradient(60% 80% at 50% 45%, var(--inner) 0, #F9F3EA 60%, var(--surface) 100%);
+  }
+  .sc-lane,
+  .sc-lane-usdc {
+    position: absolute;
+    pointer-events: none;
+  }
+  .sc-lane-main {
+    top: var(--cy);
+    left: calc(var(--side) + 50px);
+    right: calc(var(--side) + 50px);
+    border-top: 3px dotted #D9CBBB;
+  }
+  .sc-lane-claw {
+    left: calc(50% - 1.5px);
+    top: 80px;
+    height: calc(var(--cy) - var(--vault) / 2 - 80px);
+    border-left: 3px dotted #C98C8C;
+  }
+  .sc-lane-usdc {
+    left: var(--side);
+    top: var(--usdc-y);
+    width: calc(100% - 2 * var(--side));
+    height: var(--usdc-drop);
+    overflow: visible;
+    fill: none;
+    stroke: #D9CBBB;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 2 9;
+  }
+  /* The path is drawn in half the box: the control point of a curve is twice its depth. */
+  .sc-lane-usdc path { transform: scaleY(0.5); }
+
+  .sc-node {
+    position: absolute;
+    top: var(--cy);
+    width: 180px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transform: translate(-50%, -42px);
+  }
+  .sc-seller { left: var(--side); }
+  .sc-buyer { left: calc(100% - var(--side)); }
+  .sc-node b,
+  .sc-issuer b { display: block; font-size: 18px; font-weight: 600; }
+  .sc-note {
+    display: block;
+    font-size: 15px;
+    line-height: 1.3;
+    color: var(--ink-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .sc-icon {
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    margin-bottom: 12px;
+    border-radius: 26px;
+    background: var(--inner);
+    box-shadow: 0 10px 26px rgba(42, 33, 27, 0.12);
+  }
+  .sc-icon svg { width: 38px; height: 38px; stroke-width: 1.8; }
+  .sc-node[data-hot] .sc-icon {
+    box-shadow: 0 0 0 3px var(--accent), 0 14px 30px rgba(168, 98, 64, 0.25);
+  }
+  .sc-issuer {
+    position: absolute;
+    top: var(--issuer-y);
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+  }
+  .sc-issuer .sc-icon {
+    width: 52px;
+    height: 52px;
+    margin: 0;
+    border-radius: 17px;
+    color: var(--status-frozen);
+  }
+  .sc-issuer .sc-icon svg { width: 26px; height: 26px; }
+
+  .sc-vault {
+    position: absolute;
+    z-index: 1;
+    top: var(--cy);
+    left: 50%;
+    width: var(--vault);
+    height: var(--vault);
+    overflow: hidden;
+    border-radius: 50px;
+    background: var(--dark);
+    box-shadow: 0 24px 50px rgba(42, 33, 27, 0.28);
+    transform: translate(-50%, -50%);
+  }
+  .sc-vault[data-under] { z-index: 0; }
+  .sc-vault > span { position: absolute; }
+  .sc-vault-ring { inset: 20px; border: 5px solid #51463D; border-radius: 34px; }
+  .sc-vault-core { inset: 40px; overflow: hidden; border-radius: 22px; background: var(--dark-inner); }
+  .sc-vault-level { position: absolute; inset: 0; background: var(--accent); transform-origin: bottom; }
+  .sc-vault-number {
+    inset: 0;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    color: #FFFFFF;
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .sc-vault-number small { display: block; font-size: 13px; font-weight: 500; letter-spacing: 0; }
+  .sc-shutter { left: 0; right: 0; height: 50%; background: #8F2528; }
+  .sc-shutter-top { top: 0; }
+  .sc-shutter-bottom { bottom: 0; }
+  .sc-vault-lock { inset: 0; display: grid; place-items: center; color: #FFFFFF; }
+  .sc-vault-lock svg { width: 64px; height: 64px; stroke-width: 1.9; }
+
+  .sc-price {
+    position: absolute;
+    top: var(--price-y);
+    left: 50%;
+    width: 250px;
+    padding: 12px 16px;
+    border-radius: 18px;
+    background: var(--inner);
+    box-shadow: 0 10px 26px rgba(42, 33, 27, 0.12);
+    font-size: 15px;
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+  }
+  .sc-price p { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+  .sc-price p > span:first-child { color: var(--ink-secondary); }
+  .sc-price b { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .sc-price svg { display: block; margin-top: 6px; }
+  .sc-price .sc-price-scale { font-size: 13px; }
+  .sc-price .sc-price-scale > span:first-child { color: var(--ink); }
+  .sc-price .sc-price-scale > span:last-child { color: var(--ink-secondary); }
+
+  .sc-token {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 15px 6px 6px;
+    border-radius: 99px;
+    background: var(--inner);
+    box-shadow: 0 10px 26px rgba(42, 33, 27, 0.2);
+    font-size: 17px;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .sc-token img { width: 34px; height: 34px; border-radius: 50%; }
+  /* On a wide stage the mockUSDY slides in and out behind the vault. */
+  .sc-token-rwa { z-index: 0; }
+  .sc-stage[data-step="4"] .sc-token-rwa { z-index: 2; }
+
+  .sc-caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 20px;
+    margin: 0;
+    padding: 0 16px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .sc-pause {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--inner);
+    box-shadow: var(--shadow-soft);
+    cursor: pointer;
+  }
+  .sc-pause svg { width: 18px; height: 18px; fill: currentColor; }
+
+  .sc-steps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sc-steps li { display: flex; }
+  .sc-steps button {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    width: 100%;
+    padding: 12px;
+    border-radius: 20px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 250ms;
+  }
+  .sc-steps button[aria-current] { background: var(--inner); }
+  .sc-steps b { font-size: 18px; font-weight: 500; letter-spacing: -0.02em; }
+  .sc-steps b + span { margin-top: 3px; font-size: 14px; line-height: 1.35; color: var(--ink-secondary); }
+  .sc-bar { display: block; height: 4px; margin-bottom: 14px; overflow: hidden; border-radius: 9px; background: var(--soft); }
+  .sc-bar > span { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+  @media (min-width: 640px) {
+    .sc-steps { gap: 8px; }
+    .sc-steps button { padding: 18px; }
+    .sc-steps b { font-size: 21px; }
+    .sc-steps b + span { font-size: 15.5px; line-height: 1.45; }
+  }
+  @media (min-width: 1024px) {
+    .sc-steps { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  @container (max-width: 699.98px) {
+    .sc-stage {
+      --height: var(--narrow-height);
+      --cy: var(--narrow-cy);
+      --side: var(--narrow-side);
+      --vault: var(--narrow-vault);
+      --usdc-y: var(--narrow-usdc-y);
+      --usdc-drop: var(--narrow-usdc-drop);
+      --price-y: var(--narrow-price-y);
+      --issuer-y: var(--narrow-issuer-y);
+      border-radius: 21px;
+    }
+    .sc-lane-main { left: calc(var(--side) + 34px); right: calc(var(--side) + 34px); }
+    .sc-node { width: 104px; transform: translate(-50%, -29px); }
+    .sc-node b { font-size: 16px; }
+    .sc-node .sc-note { font-size: 14px; line-height: 1.25; }
+    .sc-node .sc-icon { width: 58px; height: 58px; margin-bottom: 8px; border-radius: 19px; }
+    .sc-node .sc-icon svg { width: 26px; height: 26px; }
+    .sc-vault { border-radius: 33px; }
+    .sc-vault-ring { inset: 11px; border-width: 4px; border-radius: 23px; }
+    .sc-vault-core { inset: 22px; border-radius: 14px; }
+    .sc-vault-number { font-size: 23px; }
+    .sc-vault-number small { font-size: 11px; }
+    .sc-vault-lock svg { width: 44px; height: 44px; }
+    .sc-token { gap: 6px; padding: 4px 10px 4px 4px; font-size: 14px; }
+    .sc-token img { width: 26px; height: 26px; }
+    /* Too little room to slide behind the vault: the chip stays on top, where it can be seen. */
+    .sc-token-rwa { z-index: 2; }
+    .sc-price { width: 216px; padding: 10px 14px; }
+    .sc-price b { font-size: 18px; }
+    .sc-caption { bottom: 16px; font-size: 16px; }
+  }
+}

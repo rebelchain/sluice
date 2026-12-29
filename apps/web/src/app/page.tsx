@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { DEMO_MODE, SIMULATED_LABEL } from "@/demo/seed";
-import { buildDemoSeedSnapshot, DEPLOYMENT, EXPLORER_BASE, readExitBoardSnapshot } from "@/lib/stellar";
+import { DEPLOYMENT, EXPLORER_BASE, readExitBoardSnapshot } from "@/lib/stellar";
 import { formatStroops, formatUsdFromStroops, truncateAddress } from "@/lib/format";
 import { reserveStatus } from "@/lib/reserve";
 import { StatusBadge } from "@/components/StatusBadge";
-import { SettlementDiagram } from "@/components/SettlementDiagram";
+import { HowItWorksScene } from "@/components/HowItWorksScene";
 import { ExitSimulator } from "@/components/ExitSimulator";
 import { DemoVideoSection } from "@/components/DemoVideoSection";
 import { TokenIcon, type AssetKey } from "@/components/TokenIcon";
@@ -40,28 +40,6 @@ function SectionTag({ n, label }: { n: string; label: string }) {
       <span>{n}</span>
       <span>{label}</span>
     </p>
-  );
-}
-
-function StepCard({
-  lead,
-  title,
-  dark,
-  children,
-}: {
-  lead: string;
-  title: string;
-  dark?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={`sl-card flex min-h-[320px] flex-col lg:min-h-[400px] ${dark ? "sl-dark" : ""}`}>
-      <p className="text-[15px]" style={{ color: dark ? "var(--dark-muted)" : "var(--ink-secondary)" }}>
-        {lead}
-      </p>
-      <h3 className="t-h3">{title}</h3>
-      <div className="mt-auto pt-6">{children}</div>
-    </div>
   );
 }
 
@@ -157,10 +135,6 @@ export default async function HomePage() {
   const sourcePrice = (raw: string | undefined) =>
     raw ? formatUsdFromStroops(raw, 5) : "Unavailable";
   const maxDriftPct = (snapshot.oracleConfig?.maxDeviationBps ?? 150) / 100;
-  // The "How it works" cards always show the example order from the seed, never a live one.
-  const example = buildDemoSeedSnapshot("example");
-  const exampleOrder = example.orders.find((o) => o.status === "Open")!;
-
   return (
     <div className="pb-4">
       {/* 1. Hero */}
@@ -224,60 +198,12 @@ export default async function HomePage() {
             <p className="t-lead mt-3.5">No pool to wait on, no debt to manage.</p>
           </div>
 
-          <div data-testid="home-how-it-works" className="mt-10 grid gap-4 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4">
-            <StepCard lead="First, you" title="Open an exit">
-              <div className="sl-inner">
-                <p className="flex items-center gap-2.5 text-[16px]">
-                  <TokenIcon asset="usdy" size="md" />
-                  mockUSDY
-                </p>
-                <p className="t-big mt-3">{formatStroops(exampleOrder.rwaAmount, 2)}</p>
-                <p className="text-[14px]" style={{ color: "var(--ink-secondary)" }}>
-                  locked in the vault
-                </p>
-              </div>
-            </StepCard>
-            <StepCard lead="Then the price" title="Moves until sold">
-              <div className="sl-inner">
-                <svg viewBox="0 0 200 110" className="w-full" role="img" aria-label="The discount grows from 0.5% to 8% until a buyer fills">
-                  <path d="M4 14 L196 92 L196 108 L4 108Z" fill="var(--accent)" opacity="0.14" />
-                  <path d="M4 14 L196 92" stroke="var(--accent)" strokeWidth="3" fill="none" />
-                  <circle cx="72" cy="42" r="7" fill="var(--ink)" />
-                </svg>
-                <p className="flex justify-between text-[14px]">
-                  <span>0.5% off</span>
-                  <span>8% off</span>
-                </p>
-              </div>
-            </StepCard>
-            <StepCard lead="A buyer" title="Fills in one go">
-              <div className="sl-inner">
-                <Row
-                  label="You receive"
-                  value={`+${formatStroops(example.quotes[exampleOrder.orderId].quoteAmount, 4)}`}
-                  color="var(--status-active)"
-                />
-                <Row label="USDC parked" value="$0" />
-                <Row label="Settles in" value="~5 s" />
-              </div>
-            </StepCard>
-            <StepCard lead="If assets vanish" title="The vault locks" dark>
-              <div className="rounded-[18px] p-[18px]" style={{ background: "var(--dark-inner)" }}>
-                <StatusBadge variant="frozen" label="Protocol frozen" />
-                <p className="t-big mt-3.5">8.00</p>
-                <p className="text-[14px]" style={{ color: "var(--dark-muted)" }}>
-                  of 10.00 owed, reopens at 100%
-                </p>
-              </div>
-            </StepCard>
+          <div className="mt-8 lg:mt-[52px]">
+            <HowItWorksScene />
           </div>
           <p className="mt-3 text-center text-[14px]" style={{ color: "var(--ink-secondary)" }}>
-            The figures on these four cards are an example, not live values.
+            Example figures, not live values.
           </p>
-
-          <div className="mt-4">
-            <SettlementDiagram />
-          </div>
         </div>
       </section>
 
