@@ -90,7 +90,7 @@ async function VaultStatusValue({ snapshot }: Reading) {
 export function VaultStatus(props: Reading) {
   return (
     // The box keeps its height, so nothing below moves when the figures arrive.
-    <div className="sl-vault-reading mt-[22px]">
+    <div className="sl-vault-reading mt-[22px]" data-reveal="rise">
       <Suspense fallback={<p className="text-[16px]">Reading the vault on Stellar Testnet…</p>}>
         <VaultStatusValue {...props} />
       </Suspense>

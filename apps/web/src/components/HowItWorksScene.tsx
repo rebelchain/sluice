@@ -92,7 +92,7 @@ export function HowItWorksScene() {
   const usdcY = `calc(var(--usdc-y) + var(--usdc-drop) * ${2 * usdc.progress * (1 - usdc.progress)})`;
 
   return (
-    <div data-testid="home-how-it-works" className="sc" style={LAYOUT_VARS}>
+    <div data-testid="home-how-it-works" className="sc" style={LAYOUT_VARS} data-scrub="scene">
       <div className="sc-frame" ref={stage}>
         <div className="sc-stage" role="img" aria-label={DESCRIPTION} data-step={step + 1}>
           <span className="sc-lane sc-lane-main" style={{ opacity: opacity.lane }} />
@@ -189,7 +189,7 @@ export function HowItWorksScene() {
 
       <ol className="sc-steps">
         {SCENE_STEPS.map((item, index) => (
-          <li key={item.title}>
+          <li key={item.title} data-reveal="row">
             <button type="button" aria-current={index === step ? "step" : undefined} onClick={() => jump(index)}>
               <span className="sc-bar">
                 <span style={{ transform: `scaleX(${index < step ? 1 : index === step ? scene.progress : 0})` }} />

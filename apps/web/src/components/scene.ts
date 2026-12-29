@@ -198,7 +198,9 @@ export function sceneAt(seconds: number): SceneState {
     note.seller = "";
     note.issuer = u > 2.3 ? `took ${amount(CLAWED)} back` : "can take tokens back";
     scene.caption =
-      u < 2.3
+      u < 1
+        ? "Another order is waiting."
+        : u < 2.3
         ? `The issuer takes ${amount(CLAWED)} out of the vault.`
         : u < 3.2
           ? "It now holds less than it owes."

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Lines } from "./Lines";
 
 /** The Sluice mark as four large rings: they close once, when the panel comes into view. */
 export function ClosingPanel({ text }: { text: string }) {
@@ -25,9 +26,9 @@ export function ClosingPanel({ text }: { text: string }) {
   }, []);
 
   return (
-    <section ref={panel} aria-label="Try the live demo" className="sl-end" data-rings={state}>
+    <section ref={panel} aria-label="Try the live demo" className="sl-end" data-rings={state} data-scrub="end">
       <div aria-hidden="true" className="sl-end-glow" />
-      <svg aria-hidden="true" className="sl-end-art" viewBox="0 0 780 780" fill="none">
+      <svg aria-hidden="true" className="sl-end-art" data-end-art viewBox="0 0 780 780" fill="none">
         <defs>
           <linearGradient id="sl-end-core" x1="0" y1="0" x2="1" y2="1">
             <stop stopColor="#D98A5C" />
@@ -41,10 +42,8 @@ export function ClosingPanel({ text }: { text: string }) {
       </svg>
       <div aria-hidden="true" className="sl-end-grain" />
       <div className="sl-wrap sl-end-text">
-        <h2 className="t-h2">
-          Break the vault.
-          <br />
-          Watch it lock.
+        <h2 className="t-h2" data-reveal="lines">
+          <Lines lines={["Break the vault.", "Watch it lock."]} />
         </h2>
         <p className="t-lead">{text}</p>
         <Link href="/judge" className="sluice-btn sl-btn" style={{ background: "var(--dark-ink)", color: "var(--ink)" }}>

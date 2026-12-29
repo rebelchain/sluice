@@ -46,11 +46,11 @@ export function DemoVideoSection() {
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="sl-tag">
+          <p className="sl-tag" data-reveal="rise">
             <span>Video</span>
             <span>2m 10s Product Walkthrough · 1080p60</span>
           </p>
-          <h2 className="t-h2 mt-[18px] max-w-[820px]">
+          <h2 className="t-h2 mt-[18px] max-w-[820px]" data-reveal="rise">
             Watch live 1-tx settlement &amp; clawback auto-freeze on Testnet.
           </h2>
         </div>
@@ -68,6 +68,7 @@ export function DemoVideoSection() {
       </div>
 
       <div
+        data-scrub="video"
         className="space-y-2.5 rounded-[28px] p-2.5 sm:p-4"
         style={{ backgroundColor: "var(--surface)" }}
       >

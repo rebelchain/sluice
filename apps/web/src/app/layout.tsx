@@ -3,6 +3,7 @@ import { Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { DEMO_MODE } from "@/demo/seed";
 import { Footer } from "@/components/Footer";
+import { MotionLayer } from "@/components/MotionLayer";
 import { Navbar } from "@/components/Navbar";
 import { WalletProvider } from "@/components/WalletProvider";
 
@@ -40,8 +41,9 @@ export default function RootLayout({
       <body className={`min-h-screen ${DEMO_MODE ? "sl-demo" : ""}`}>
         <WalletProvider>
           <Navbar />
-          <main className="pt-[var(--nav-space)] pb-16">{children}</main>
+          <main className="overflow-x-clip pt-[var(--nav-space)] pb-16">{children}</main>
           <Footer />
+          <MotionLayer />
         </WalletProvider>
       </body>
     </html>

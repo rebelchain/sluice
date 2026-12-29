@@ -41,7 +41,7 @@ export function Navbar() {
       <nav
         data-testid="nav-pill"
         aria-label="Primary navigation"
-        className="pointer-events-auto mx-auto w-full overflow-hidden rounded-[18px] lg:w-max lg:max-w-full"
+        className="pointer-events-auto relative mx-auto w-full overflow-hidden rounded-[18px] lg:w-max lg:max-w-full"
         style={{ backgroundColor: "var(--nav-bg)", boxShadow: "var(--shadow-nav)" }}
       >
         <div className="flex items-center justify-between gap-2 p-2 pl-3 lg:gap-5">
@@ -147,6 +147,7 @@ export function Navbar() {
             {SIMULATED_LABEL}
           </p>
         )}
+        <span aria-hidden="true" data-progress className="sl-progress" />
       </nav>
 
       {drawerOpen && (

@@ -33,7 +33,7 @@ export function Footer() {
     <footer className="sl-footer sl-dark">
       <div className="sl-wrap">
         <div className="sl-footer-grid">
-          <div className="sl-footer-brand">
+          <div className="sl-footer-brand" data-reveal="rise">
             <div className="flex items-center gap-2.5 text-[19px] font-semibold">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/sluice-mark.svg" alt="" width={34} height={34} className="rounded-[9px] outline outline-1 outline-[#51463D]" />
@@ -44,7 +44,7 @@ export function Footer() {
             </p>
           </div>
           {COLUMNS.map((column) => (
-            <nav key={column.title} aria-label={column.title}>
+            <nav key={column.title} data-reveal="rise" aria-label={column.title}>
               <h2 className="mb-2 text-[15px] font-medium" style={{ color: "var(--dark-muted)" }}>
                 {column.title}
               </h2>

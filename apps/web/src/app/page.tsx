@@ -9,6 +9,7 @@ import { HowItWorksScene } from "@/components/HowItWorksScene";
 import { ClosingPanel } from "@/components/ClosingPanel";
 import { ExitSimulator } from "@/components/ExitSimulator";
 import { DemoVideoSection } from "@/components/DemoVideoSection";
+import { Lines } from "@/components/Lines";
 import { TokenIcon, type AssetKey } from "@/components/TokenIcon";
 
 export const dynamic = "force-dynamic";
@@ -35,9 +36,12 @@ const PROOF_TXS = [
 const AQUARIUS_LOSS_USD = 11_862;
 const SLUICE_LOSS_USD = 578;
 
-function SectionTag({ n, label }: { n: string; label: string }) {
+/** Delay of an element that enters as the page opens. */
+const after = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
+
+function SectionTag({ n, label, rise }: { n: string; label: string; rise?: boolean }) {
   return (
-    <p className="sl-tag">
+    <p className="sl-tag" data-reveal={rise ? "rise" : undefined}>
       <span>{n}</span>
       <span>{label}</span>
     </p>
@@ -133,11 +137,12 @@ export default function HomePage() {
       {/* 1. Hero */}
       <section className="relative -mt-[var(--nav-space)] overflow-hidden pb-4 pt-[calc(var(--nav-space)+50px)] text-center lg:pb-[70px] lg:pt-[calc(var(--nav-space)+40px)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
-          {HANGERS.map((item) => (
+          {HANGERS.map((item, i) => (
             <div
               key={item.src}
-              className="absolute top-0 w-px"
-              style={{ left: item.left, height: item.height, background: "var(--line-strong)" }}
+              data-hang
+              className="sl-hang absolute top-0 w-px"
+              style={{ ...after(250 + i * 110), left: item.left, height: item.height, background: "var(--line-strong)" }}
             >
               <span
                 className="absolute -bottom-[52px] -left-[29px] grid h-[58px] w-[58px] place-items-center rounded-[17px]"
@@ -154,20 +159,18 @@ export default function HomePage() {
         </div>
 
         <div className="sl-wrap relative">
-          <p className="sl-tag">
+          <p className="sl-tag sl-enter" style={after(150)}>
             <span>Testnet</span>
             <span>{DEMO_MODE ? "4 stages, no wallet needed" : "Real transactions, no wallet needed"}</span>
           </p>
-          <h1 className="t-display mt-[22px]">
-            USDC in 5 seconds,
-            <br />
-            <span className="t-accent">not Monday</span>
+          <h1 className="t-display sl-enter-lines mt-[22px]">
+            <Lines lines={["USDC in 5 seconds,", <span key="accent" className="t-accent">not Monday</span>]} delays={[250, 370]} />
           </h1>
-          <p className="t-lead mx-auto mt-[22px] max-w-[560px]">
+          <p className="t-lead sl-enter mx-auto mt-[22px] max-w-[560px]" style={after(560)}>
             Sell tokenized Treasuries any hour in one transaction. A Dutch auction finds the price,
             and a safety lock guards the vault.
           </p>
-          <div className="mt-[30px] flex flex-wrap justify-center gap-3">
+          <div className="sl-enter mt-[30px] flex flex-wrap justify-center gap-3" style={after(680)}>
             <Link href="/judge" className="sluice-btn sl-btn sl-btn-primary">
               Try the live demo
             </Link>
@@ -181,12 +184,10 @@ export default function HomePage() {
       {/* 2. How it works */}
       <section aria-label="How Sluice works" className="pt-12 lg:pt-10">
         <div className="sl-wrap">
-          <div className="text-center">
+          <div className="sl-enter text-center" style={after(850)}>
             <SectionTag n="1" label="How it works" />
             <h2 className="t-h2 mt-[18px]">
-              From locked asset
-              <br />
-              to USDC in one step
+              <Lines lines={["From locked asset", "to USDC in one step"]} />
             </h2>
             <p className="t-lead mt-3.5">No pool to wait on, no debt to manage.</p>
           </div>
@@ -205,21 +206,19 @@ export default function HomePage() {
         <div className="sl-wrap">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <SectionTag n="2" label="Why not a DEX" />
-              <h2 className="t-h2 mt-[18px]">
-                Keep more of
-                <br />
-                what you sell
+              <SectionTag n="2" label="Why not a DEX" rise />
+              <h2 className="t-h2 mt-[18px]" data-reveal="lines">
+                <Lines lines={["Keep more of", "what you sell"]} />
               </h2>
             </div>
-            <p className="t-lead max-w-[400px]">
+            <p className="t-lead max-w-[400px]" data-reveal="rise">
               Exiting 100,000 USDY on a thin pool moves the price against you. An auction starts at
               a 0.50% discount.
             </p>
           </div>
 
           <div className="mt-8 grid gap-4 lg:mt-[52px] lg:grid-cols-[1.45fr_1fr]">
-            <div className="sl-card">
+            <div className="sl-card" data-reveal="card">
               <h3 className="t-h3">Cost to exit 100,000 USDY</h3>
               <div className="sl-inner mt-[26px]">
                 <p className="flex justify-between gap-3">
@@ -228,7 +227,7 @@ export default function HomePage() {
                     -${AQUARIUS_LOSS_USD.toLocaleString("en-US")}
                   </strong>
                 </p>
-                <div className="mb-[26px] mt-2.5 h-[18px] rounded-full" style={{ background: "var(--status-frozen)" }} />
+                <div data-reveal="grow" className="mb-[26px] mt-2.5 h-[18px] rounded-full" style={{ background: "var(--status-frozen)" }} />
                 <p className="flex justify-between gap-3">
                   <span>Sluice, opening price</span>
                   <strong className="tabular-nums" style={{ color: "var(--status-active)" }}>
@@ -237,6 +236,7 @@ export default function HomePage() {
                 </p>
                 <div className="mt-2.5 h-[18px] overflow-hidden rounded-full" style={{ background: "var(--canvas)" }}>
                   <div
+                    data-reveal="grow"
                     className="h-full rounded-full"
                     style={{ width: `${(SLUICE_LOSS_USD / AQUARIUS_LOSS_USD) * 100}%`, background: "var(--status-active)" }}
                   />
@@ -244,7 +244,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="sl-card">
+            <div className="sl-card" data-reveal="card">
               <h3 className="t-h3">Two price sources</h3>
               <p className="mt-2" style={{ color: "var(--ink-secondary)" }}>
                 <DriftLimit snapshot={snapshot} />
@@ -276,7 +276,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="mt-4">
+          <div className="mt-4" data-reveal="card">
             <ExitSimulator />
           </div>
         </div>
@@ -287,6 +287,7 @@ export default function HomePage() {
         <div className="sl-wrap grid items-center gap-8 lg:grid-cols-2 lg:gap-[72px]">
           <div
             data-testid="home-example-vault"
+            data-scrub="from-left"
             className="sl-dark order-2 rounded-[34px] p-5 sm:p-[34px] lg:order-1"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -302,7 +303,7 @@ export default function HomePage() {
               <span className="t-big">10.00</span>
             </div>
             <div className="mb-10 mt-[22px] h-4 overflow-hidden rounded-full" style={{ background: "var(--dark-track)" }}>
-              <div className="h-full w-4/5 rounded-full" style={{ background: "var(--accent)" }} />
+              <div data-reveal="drain" className="h-full w-4/5 rounded-full" style={{ background: "var(--accent)" }} />
             </div>
             <div className="rounded-[18px] px-[18px] py-2" style={{ background: "var(--dark-inner)" }}>
               {[
@@ -310,7 +311,7 @@ export default function HomePage() {
                 ["Anyone can trigger the lock", "1 call"],
                 ["New exits", "Refused"],
               ].map(([label, value]) => (
-                <div key={label} className="flex justify-between gap-3 py-3 text-[16px] [&+&]:border-t" style={{ borderColor: "var(--dark-line)" }}>
+                <div key={label} data-reveal="row" className="flex justify-between gap-3 py-3 text-[16px] [&+&]:border-t" style={{ borderColor: "var(--dark-line)" }}>
                   <span>{label}</span>
                   <strong className="tabular-nums">{value}</strong>
                 </div>
@@ -318,13 +319,11 @@ export default function HomePage() {
             </div>
           </div>
           <div className="order-1 lg:order-2">
-            <SectionTag n="3" label="Safety lock" />
-            <h2 className="t-h2 my-[18px]">
-              A clawback
-              <br />
-              cannot hide
+            <SectionTag n="3" label="Safety lock" rise />
+            <h2 className="t-h2 my-[18px]" data-reveal="lines">
+              <Lines lines={["A clawback", "cannot hide"]} />
             </h2>
-            <p className="t-lead">
+            <p className="t-lead" data-reveal="rise">
               Issuers of regulated assets can take tokens back. Sluice compares what the vault
               holds with what it owes on every trade and refuses to move when it falls short.
               Anyone can then freeze it.
@@ -338,23 +337,21 @@ export default function HomePage() {
       <section aria-label="On-chain proof" className="sl-section">
         <div className="sl-wrap grid items-center gap-8 lg:grid-cols-2 lg:gap-[72px]">
           <div>
-            <SectionTag n="4" label="On-chain proof" />
-            <h2 className="t-h2 my-[18px]">
-              Do not trust us.
-              <br />
-              Check it.
+            <SectionTag n="4" label="On-chain proof" rise />
+            <h2 className="t-h2 my-[18px]" data-reveal="lines">
+              <Lines lines={["Do not trust us.", "Check it."]} />
             </h2>
-            <p className="t-lead">
+            <p className="t-lead" data-reveal="rise">
               Every stage has a transaction on Stellar Testnet that you can open yourself.
             </p>
-            <Link href="/judge" className="sluice-btn sl-btn sl-btn-primary mt-[26px]">
+            <Link href="/judge" data-reveal="rise" className="sluice-btn sl-btn sl-btn-primary mt-[26px]">
               Run it yourself
             </Link>
           </div>
-          <div className="sl-card">
+          <div className="sl-card" data-scrub="from-right">
             <ul className="sl-inner">
               {PROOF_TXS.map((tx) => (
-                <li key={tx.hash} className="[&+&]:border-t" style={{ borderColor: "var(--line-subtle)" }}>
+                <li key={tx.hash} data-reveal="row" className="[&+&]:border-t" style={{ borderColor: "var(--line-subtle)" }}>
                   <a
                     href={`${EXPLORER_BASE}/tx/${tx.hash}`}
                     target="_blank"
@@ -386,16 +383,16 @@ export default function HomePage() {
 
       <section aria-label="Supported RWA assets" className="sl-section">
         <div className="sl-wrap">
-          <p className="sl-tag">
+          <p className="sl-tag" data-reveal="rise">
             <span>Assets</span>
             <span>Supported RWA &amp; Settlement Assets</span>
           </p>
-          <h2 className="t-h2 mt-[18px] max-w-[760px]">
+          <h2 className="t-h2 mt-[18px] max-w-[760px]" data-reveal="rise">
             Built for regulated Stellar SAC Treasuries &amp; credit.
           </h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {SUPPORTED_ASSETS.map((item) => (
-              <div key={item.symbol} className="flex flex-col justify-between gap-4 rounded-[28px] p-5" style={{ background: "var(--surface)" }}>
+              <div key={item.symbol} data-reveal="card" data-lift className="flex flex-col justify-between gap-4 rounded-[28px] p-5" style={{ background: "var(--surface)" }}>
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <TokenIcon asset={item.asset} size="xl" />
@@ -437,18 +434,18 @@ export default function HomePage() {
       <section aria-label="Frequently asked questions" className="sl-section">
         <div className="sl-wrap grid gap-8 lg:grid-cols-[1fr_1.5fr] lg:gap-14">
           <div>
-            <p className="sl-tag">
+            <p className="sl-tag" data-reveal="rise">
               <span>FAQ</span>
               <span>Key Questions</span>
             </p>
-            <h2 className="t-h2 mt-[18px]">Architecture &amp; solvency FAQ.</h2>
-            <Link href="/stats" className="sluice-btn sl-btn sl-btn-soft mt-6">
+            <h2 className="t-h2 mt-[18px]" data-reveal="rise">Architecture &amp; solvency FAQ.</h2>
+            <Link href="/stats" data-reveal="rise" className="sluice-btn sl-btn sl-btn-soft mt-6">
               Inspect live Proof of Reserves
             </Link>
           </div>
           <div className="space-y-2.5">
             {FAQ_ITEMS.map((item, idx) => (
-              <details key={item.q} open={idx === 0} className="group rounded-[18px]" style={{ background: "var(--surface)" }}>
+              <details key={item.q} data-reveal="row" open={idx === 0} className="group rounded-[18px]" style={{ background: "var(--surface)" }}>
                 <summary className="flex min-h-[60px] cursor-pointer select-none list-none items-center justify-between gap-4 rounded-[18px] px-5 py-3.5 text-[17px] font-medium">
                   <span>{item.q}</span>
                   <ChevronDown className="h-5 w-5 shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />

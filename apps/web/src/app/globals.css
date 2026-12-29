@@ -700,3 +700,71 @@ body {
 /* The home page's vault reading: the height of its two parts, kept while they are still loading. */
 .sl-vault-reading { min-height: 104px; }
 @media (min-width: 640px) { .sl-vault-reading { min-height: 80px; } }
+
+/* Motion. Only transform (with translate, rotate, scale) and opacity move. */
+.sl-line { display: block; overflow: hidden; margin: 0 -0.06em -0.14em; padding: 0 0.06em 0.14em; }
+.sl-line > span { display: block; }
+.sl-hang { transform-origin: 50% 0; }
+.sl-footer { overflow: clip; }
+.sl-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-progress { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root { --ease-out-long: cubic-bezier(0.16, 1, 0.3, 1); }
+
+  /* As the page opens. */
+  @keyframes sl-nav-in { from { translate: 0 -120px; } }
+  @keyframes sl-line-in { from { translate: 0 115%; } }
+  @keyframes sl-enter { from { opacity: 0; translate: 0 34px; } }
+  @keyframes sl-drop { from { translate: 0 calc(-100% - 70px); } }
+  [data-testid="nav-pill"] {
+    animation: sl-nav-in 900ms var(--ease-out-long) backwards;
+    transition: scale 450ms var(--ease-out-long), box-shadow 450ms;
+  }
+  .sl-enter { animation: sl-enter 900ms var(--ease-out-long) var(--d, 0ms) backwards; }
+  .sl-enter-lines .sl-line > span { animation: sl-line-in 1000ms var(--ease-out-long) var(--d, 0ms) backwards; }
+  .sl-hang { animation: sl-drop 1100ms cubic-bezier(0.3, 1.25, 0.5, 1) var(--d, 0ms) backwards; }
+  @media (min-width: 1024px) {
+    [data-testid="nav-pill"][data-compact] { scale: 0.93; box-shadow: var(--shadow-deep); }
+  }
+
+  /* Hover */
+  .sluice-btn.sl-btn {
+    transition: translate 300ms var(--ease-out-long), box-shadow 300ms, opacity 180ms,
+      background-color 180ms, transform 100ms;
+  }
+  [data-lift] { transition: translate 400ms var(--ease-out-long), box-shadow 400ms; }
+  @media (hover: hover) {
+    .sl-btn:hover:not(:disabled, [data-mv]) { translate: 0 -3px; box-shadow: 0 10px 22px rgba(42, 33, 27, 0.18); }
+    [data-lift]:hover:not([data-mv]) { translate: 0 -8px; box-shadow: var(--shadow-deep); }
+  }
+
+  /* Reveals: data-mv is set by MotionLayer, "wait" below the screen and "in" once seen. */
+  [data-mv="wait"]:not([data-reveal="lines"], [data-reveal="grow"], [data-reveal="drain"]) { opacity: 0; }
+  [data-reveal="rise"][data-mv="wait"] { translate: 0 36px; }
+  [data-reveal="row"][data-mv="wait"] { translate: 0 26px; }
+  [data-reveal="card"][data-mv="wait"] { translate: 0 90px; scale: 0.94; }
+  [data-reveal="grow"][data-mv] { transform-origin: left; }
+  [data-reveal="grow"][data-mv="wait"] { scale: 0 1; }
+  [data-reveal="drain"][data-mv] { transform-origin: left; }
+  [data-reveal="drain"][data-mv="wait"] { scale: 1.25 1; }
+  [data-reveal="lines"][data-mv="wait"] .sl-line > span { translate: 0 115%; }
+  [data-reveal][data-mv="in"] {
+    transition: opacity 600ms ease-out var(--d, 0ms), translate 950ms var(--ease-out-long) var(--d, 0ms),
+      scale 950ms var(--ease-out-long) var(--d, 0ms);
+  }
+  [data-reveal="grow"][data-mv="in"] { transition: scale 1300ms var(--ease-out-long) var(--d, 0ms); }
+  [data-reveal="drain"][data-mv="in"] { transition: scale 1500ms var(--ease-out-long) var(--d, 0ms); }
+  [data-reveal="lines"][data-mv="in"] .sl-line > span { transition: translate 1000ms var(--ease-out-long); }
+  [data-reveal="lines"][data-mv="in"] > span + span .sl-line > span { transition-delay: 110ms; }
+}
