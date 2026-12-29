@@ -4,7 +4,7 @@ import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExitBoardSnapshot } from "@/lib/stellar";
-import { answerFromTestnet, elementByTestId, setDemoFlag, visibleText } from "./helpers";
+import { answerFromTestnet, elementByTestId, setDemoFlag, visibleText, wholePage } from "./helpers";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -26,7 +26,7 @@ const PAGES: Record<Route, { badge: string; others: string[] }> = {
 async function render(route: Route): Promise<string> {
   if (route === "/") {
     const { default: HomePage } = await import("@/app/page");
-    return renderToStaticMarkup(await HomePage());
+    return wholePage(createElement(HomePage));
   }
   const { readExitBoardSnapshot } = await import("@/lib/stellar");
   const initialSnapshot = await readExitBoardSnapshot(1000);

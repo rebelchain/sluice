@@ -696,3 +696,7 @@ body {
 .sl-end :focus-visible {
   outline-color: var(--dark-ink);
 }
+
+/* The home page's vault reading: the height of its two parts, kept while they are still loading. */
+.sl-vault-reading { min-height: 104px; }
+@media (min-width: 640px) { .sl-vault-reading { min-height: 80px; } }

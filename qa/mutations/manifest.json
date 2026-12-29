@@ -208,5 +208,12 @@
     "test": "cd apps/web && npx vitest run tests/rt-13-scene.test.tsx -t 'holds less than it owes'",
     "invariant": "INV-UI-5",
     "expect": "the vault is locking while whole"
+  },
+  {
+    "id": "NC-31",
+    "patch": "NC-31-home-waits-for-testnet.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-15-first-paint.test.tsx",
+    "invariant": "INV-UI-6",
+    "expect": "the headline is held back until Testnet answers"
   }
 ]

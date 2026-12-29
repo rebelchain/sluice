@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { DEMO_MODE, SIMULATED_LABEL } from "@/demo/seed";
+import { DEMO_MODE } from "@/demo/seed";
 import { DEPLOYMENT, EXPLORER_BASE, readExitBoardSnapshot } from "@/lib/stellar";
-import { formatStroops, formatUsdFromStroops, truncateAddress } from "@/lib/format";
-import { reserveStatus } from "@/lib/reserve";
+import { truncateAddress } from "@/lib/format";
 import { StatusBadge } from "@/components/StatusBadge";
+import { DriftLimit, OracleReference, SourcePrice, VaultStatus } from "@/components/HomeReadings";
 import { HowItWorksScene } from "@/components/HowItWorksScene";
 import { ClosingPanel } from "@/components/ClosingPanel";
 import { ExitSimulator } from "@/components/ExitSimulator";
@@ -44,7 +44,7 @@ function SectionTag({ n, label }: { n: string; label: string }) {
   );
 }
 
-function Row({ label, value, color }: { label: React.ReactNode; value: string; color?: string }) {
+function Row({ label, value, color }: { label: React.ReactNode; value: React.ReactNode; color?: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-3 text-[16px] [&+&]:border-t" style={{ borderColor: "var(--line-subtle)" }}>
       <span>{label}</span>
@@ -125,17 +125,9 @@ const FAQ_ITEMS = [
   },
 ] as const;
 
-export default async function HomePage() {
-  const snapshot = await readExitBoardSnapshot(6500);
-  const reserves = reserveStatus(snapshot.protocolState);
-  const liveOracleUsd = snapshot.oraclePrice
-    ? formatUsdFromStroops(snapshot.oraclePrice.price, 5)
-    : "$0.99990";
-  const isCached = snapshot.dataSource === "simulated";
-  const isPriceCached = isCached || snapshot.oraclePrice === null;
-  const sourcePrice = (raw: string | undefined) =>
-    raw ? formatUsdFromStroops(raw, 5) : "Unavailable";
-  const maxDriftPct = (snapshot.oracleConfig?.maxDeviationBps ?? 150) / 100;
+export default function HomePage() {
+  // Started once and not awaited here: only the parts that show a reading wait for it.
+  const snapshot = readExitBoardSnapshot(6500);
   return (
     <div>
       {/* 1. Hero */}
@@ -255,7 +247,7 @@ export default async function HomePage() {
             <div className="sl-card">
               <h3 className="t-h3">Two price sources</h3>
               <p className="mt-2" style={{ color: "var(--ink-secondary)" }}>
-                Quotes stop if they drift more than {maxDriftPct}% apart.
+                <DriftLimit snapshot={snapshot} />
               </p>
               <div className="sl-inner mt-5">
                 <Row
@@ -265,7 +257,7 @@ export default async function HomePage() {
                       Reflector
                     </span>
                   }
-                  value={sourcePrice(snapshot.oraclePrice?.reflectorPrice)}
+                  value={<SourcePrice snapshot={snapshot} feed="reflectorPrice" />}
                 />
                 <Row
                   label={
@@ -274,20 +266,12 @@ export default async function HomePage() {
                       Chainlink
                     </span>
                   }
-                  value={sourcePrice(snapshot.oraclePrice?.chainlinkPrice)}
+                  value={<SourcePrice snapshot={snapshot} feed="chainlinkPrice" />}
                 />
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]" style={{ color: "var(--ink-secondary)" }}>
                 <span>Testnet feed: USDC/USD.</span>
-                <span
-                  data-testid="home-oracle-ref"
-                  data-demo={isPriceCached ? "simulated" : undefined}
-                  className="tabular-nums font-mono text-[12px]"
-                >
-                  Ref {liveOracleUsd} ·{" "}
-                  {snapshot.oraclePrice ? `${snapshot.oraclePrice.deviationBps} bps` : "0 bps"}
-                </span>
-                {isPriceCached && <StatusBadge variant="degraded" label={SIMULATED_LABEL} />}
+                <OracleReference snapshot={snapshot} />
               </div>
             </div>
           </div>
@@ -345,25 +329,7 @@ export default async function HomePage() {
               holds with what it owes on every trade and refuses to move when it falls short.
               Anyone can then freeze it.
             </p>
-            <div className="mt-[22px] flex flex-wrap items-center gap-x-4 gap-y-1">
-              <StatusBadge
-                testId="home-protocol-status"
-                simulated={isCached}
-                variant={reserves.variant}
-                label={reserves.label}
-              />
-              {isCached && <StatusBadge variant="degraded" label={SIMULATED_LABEL} />}
-            </div>
-            <p data-demo={isCached ? "simulated" : undefined} className="tabular-nums mt-2 text-[16px]">
-              {isCached ? "Last known values: the vault holds " : "Right now the vault holds "}
-              <strong className="font-semibold">{formatStroops(snapshot.protocolState.actualRwaBalance, 2)}</strong>
-              {" and owes "}
-              <strong className="font-semibold">{formatStroops(snapshot.protocolState.recordedRwaBalance, 2)}</strong>
-              {" mockUSDY. "}
-              <Link href="/stats" className="py-[13px] underline underline-offset-[3px]">
-                Check the reserves
-              </Link>
-            </p>
+            <VaultStatus snapshot={snapshot} />
           </div>
         </div>
       </section>

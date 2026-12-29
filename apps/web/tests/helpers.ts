@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { prerender } from "react-dom/static";
 import { nativeToScVal, type rpc, type xdr } from "@stellar/stellar-sdk";
 import { vi } from "vitest";
 
@@ -80,4 +82,10 @@ export function elementByTestId(html: string, testId: string): string {
     if (depth === 0) return html.slice(start, edges.lastIndex);
   }
   throw new Error(`element ${testId} is not closed`);
+}
+
+/** The page once every part that waits for Testnet has arrived. */
+export async function wholePage(page: ReactNode): Promise<string> {
+  const { prelude } = await prerender(page);
+  return new Response(prelude).text();
 }

@@ -1,7 +1,7 @@
 // RT-09 (INV-DEMO-2): the landing page never shows a cached value without a visible label.
-import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { answerFromTestnet, cutNetwork, setDemoFlag, visibleText } from "./helpers";
+import { answerFromTestnet, cutNetwork, setDemoFlag, visibleText, wholePage } from "./helpers";
 
 const CACHED = "Simulated / Cached";
 const DEMO = "Demo Mode — Simulated";
@@ -14,7 +14,7 @@ afterEach(() => {
 
 async function landingText(): Promise<string> {
   const { default: HomePage } = await import("@/app/page");
-  return visibleText(renderToStaticMarkup(await HomePage()));
+  return visibleText(await wholePage(createElement(HomePage)));
 }
 
 describe("RT-09 INV-DEMO-2: cached values on / are labelled", () => {
