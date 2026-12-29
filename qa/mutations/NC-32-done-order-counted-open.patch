@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/ExitBoardClient.tsx b/apps/web/src/components/ExitBoardClient.tsx
+index 3411c88..9e5f80c 100644
+--- a/apps/web/src/components/ExitBoardClient.tsx
++++ b/apps/web/src/components/ExitBoardClient.tsx
+@@ -155,7 +155,7 @@ export function ExitBoardClient({ initialSnapshot, pending }: ExitBoardClientPro
+     };
+   }, [previewRwaInput, referenceOraclePrice]);
+ 
+-  const openOrders = snapshot.orders.filter((o) => o.status === "Open");
++  const openOrders = snapshot.orders;
+   const doneOrders = snapshot.orders.filter((o) => o.status !== "Open");
+   // Without a reference price there is no quote to show, only the order.
+   const priced = snapshot.oraclePrice !== null;

@@ -58,12 +58,16 @@ describe.each(Object.keys(PAGES) as Route[])("RT-10 INV-UI-1: reserve status on 
   it("does not call a short vault verified, nor paint it green", async () => {
     const page = await pageWith(route, { status: 0, recorded: 100_000_000n, actual: 80_000_000n });
     expect(page.badgeText).toBe("Reserve Mismatch");
+    // A missing element reads as "", which holds no green: it has to be there first.
+    for (const part of page.others) expect(part).not.toBe("");
     for (const part of [page.badge, ...page.others]) expect(part).not.toContain(GREEN);
   });
 
   it("is not green while frozen, even with the balance covered", async () => {
     const page = await pageWith(route, { status: 1 });
     expect(page.badgeText).toBe("Protocol Frozen");
+    // A missing element reads as "", which holds no green: it has to be there first.
+    for (const part of page.others) expect(part).not.toBe("");
     for (const part of [page.badge, ...page.others]) expect(part).not.toContain(GREEN);
   });
 

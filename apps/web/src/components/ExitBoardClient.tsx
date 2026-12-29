@@ -2,21 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  OctagonAlert,
-  RefreshCw,
-  ShieldCheck,
-  Wallet,
-} from "lucide-react";
+import { CheckCircle2, ExternalLink, Loader2, Wallet } from "lucide-react";
 import {
   DEMO_MODE,
   DEMO_TX_NOTICE,
-  SIMULATED_LABEL,
   nowSecs as readClockSecs,
 } from "@/demo/seed";
 import {
@@ -35,8 +24,6 @@ import {
 } from "@/lib/stellar-tx";
 import { useWallet } from "./WalletProvider";
 import {
-  formatBpsAsPercent,
-  formatDiscountFromPar,
   formatDurationSeconds,
   formatStroops,
   formatUsdFromStroops,
@@ -45,11 +32,14 @@ import {
 import { reserveStatus } from "@/lib/reserve";
 import { StatusBadge } from "./StatusBadge";
 import { OracleHealthStrip } from "./OracleHealthStrip";
-import { DutchAuctionCurve } from "./DutchAuctionCurve";
+import { DutchAuctionCurve, discountOff } from "./DutchAuctionCurve";
+import { Arrive, Details, FallbackBanner, FrozenBanner, PageHead, WAITING, after, muted } from "./PageParts";
 import { TokenIcon } from "./TokenIcon";
 
 interface ExitBoardClientProps {
-  initialSnapshot: ExitBoardSnapshot;
+  /** A finished reading, or none while `pending` is still out. */
+  initialSnapshot?: ExitBoardSnapshot;
+  pending?: Promise<ExitBoardSnapshot>;
 }
 
 const DURATION_PRESETS = [
@@ -68,17 +58,29 @@ const STAGE_LABELS: Record<TxLifecycleStage, string> = {
   error: "Transaction failed",
 };
 
-export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
+/** The order the desk opens on: the first one still open. */
+const firstPick = (orders: ExitOrderSnapshot[]) =>
+  (orders.find((o) => o.status === "Open") ?? orders[0])?.orderId ?? null;
+
+const DONE_SHOWN = 3;
+
+const orderBadge = (status: ExitOrderSnapshot["status"]) => (status === "Filled" ? "filled" : "cancelled");
+
+export function ExitBoardClient({ initialSnapshot, pending }: ExitBoardClientProps) {
   const { address, connect, signTransaction } = useWallet();
-  const [snapshot, setSnapshot] = useState<ExitBoardSnapshot>(initialSnapshot);
-  const [nowSecs, setNowSecs] = useState<number>(initialSnapshot.fetchedAt);
+  const [reading, setSnapshot] = useState<ExitBoardSnapshot | null>(initialSnapshot ?? null);
+  const [nowSecs, setNowSecs] = useState<number>(initialSnapshot?.fetchedAt ?? 0);
   const [refreshing, setRefreshing] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  // Set once a visitor picks an order, so that only a change fades in, never the first paint.
+  const [picked, setPicked] = useState(false);
+  const waiting = reading === null;
+  const snapshot = reading ?? WAITING;
 
   const [mode, setMode] = useState<"orders" | "open">("orders");
-  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(() => {
-    const firstOpen = initialSnapshot.orders.find((o) => o.status === "Open");
-    return firstOpen?.orderId ?? initialSnapshot.orders[0]?.orderId ?? null;
-  });
+  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(() =>
+    firstPick(initialSnapshot?.orders ?? []),
+  );
 
   // Form state for "Open Exit" tab
   const [previewRwaInput, setPreviewRwaInput] = useState("10.00");
@@ -98,21 +100,21 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
     return () => clearInterval(timer);
   }, []);
 
+  const handleArrive = (first: ExitBoardSnapshot) => {
+    setSnapshot(first);
+    setNowSecs(first.fetchedAt);
+    setSelectedOrderId(firstPick(first.orders));
+  };
+
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       const next = await readExitBoardSnapshot(6500);
       setSnapshot(next);
       setNowSecs(next.fetchedAt);
-      if (next.orders.length > 0) {
-        setSelectedOrderId((prev) => {
-          if (prev !== null && next.orders.some((o) => o.orderId === prev)) {
-            return prev;
-          }
-          const openOrder = next.orders.find((o) => o.status === "Open");
-          return openOrder?.orderId ?? next.orders[0].orderId;
-        });
-      }
+      setSelectedOrderId((prev) =>
+        prev !== null && next.orders.some((o) => o.orderId === prev) ? prev : firstPick(next.orders),
+      );
     } finally {
       setRefreshing(false);
     }
@@ -152,6 +154,22 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
       floorQuote: floorQuote.toString(),
     };
   }, [previewRwaInput, referenceOraclePrice]);
+
+  const openOrders = snapshot.orders.filter((o) => o.status === "Open");
+  const doneOrders = snapshot.orders.filter((o) => o.status !== "Open");
+  // Without a reference price there is no quote to show, only the order.
+  const priced = snapshot.oraclePrice !== null;
+  const quoted = (raw: string) => (priced ? formatStroops(raw, 4) : "—");
+
+  const select = (order: ExitOrderSnapshot) => {
+    setSelectedOrderId(order.orderId);
+    setPicked(true);
+    // The card sits above this list on a narrow screen.
+    if (order.status !== "Open" && window.innerWidth < 1024) {
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("app-panel")?.scrollIntoView({ behavior: still ? "auto" : "smooth" });
+    }
+  };
 
   const isFrozen = snapshot.protocolState.status === "Frozen";
   const isSimulated = snapshot.dataSource === "simulated";
@@ -230,393 +248,383 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
     }
   }, [address, connect, handleRefresh, selectedOrder, selectedQuote, signTransaction]);
 
-  return (
-    <div className="sluice-container space-y-6">
-      {/* Global Frozen Banner */}
-      {isFrozen && (
-        <div
-          data-testid="banner-protocol-frozen"
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] px-4 py-3.5 sm:px-5"
-          style={{
-            backgroundColor: "var(--status-frozen-bg)",
-            border: "1px solid var(--status-frozen-border)",
-            color: "var(--status-frozen)",
-          }}
-        >
-          <div className="flex items-start gap-3">
-            <OctagonAlert className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <p className="text-[14px] font-medium">
-                Protocol Frozen — Clawback Deficit Detected
-              </p>
-              <p className="tabular-nums mt-0.5 text-[13px]">
-                Escrow deficit of{" "}
-                <strong>{formatStroops(snapshot.protocolState.deficit, 4)} mockUSDY</strong>{" "}
-                recorded on-chain. New exits and fills are halted until reserves are replenished.
-              </p>
+  const txFeedback = (action: "open" | "fill") => {
+    if (txAction !== action) return null;
+    return (
+      <>
+        {txStage === "error" && txError && (
+          <p
+            role="alert"
+            className="mt-3 rounded-[14px] px-4 py-3 text-[14px] [overflow-wrap:anywhere]"
+            style={{ backgroundColor: "var(--status-frozen-bg)", color: "var(--status-frozen)" }}
+          >
+            {txError}
+          </p>
+        )}
+        {txReceipt && (
+          <p
+            role="status"
+            className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[14px] px-4 text-[14px] font-medium"
+            style={{ backgroundColor: "var(--status-active-bg)", color: "var(--status-active)" }}
+          >
+            <span className="inline-flex min-h-[44px] items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {action === "open" ? "Exit opened" : "Bought in one transaction"} ({truncateAddress(txReceipt.hash, 6, 5)})
+            </span>
+            <a
+              href={txReceipt.explorerUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-1 underline underline-offset-2"
+            >
+              View on Stellar Expert
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          </p>
+        )}
+      </>
+    );
+  };
+
+  const settlementLink = (
+    <a
+      className="inline-flex min-h-[44px] items-center underline underline-offset-[3px]"
+      href={`${EXPLORER_BASE}/contract/${DEPLOYMENT.contracts.sluiceSettlement}`}
+      target="_blank"
+      rel="noreferrer"
+    >
+      Settlement contract {truncateAddress(DEPLOYMENT.contracts.sluiceSettlement, 6, 4)}
+    </a>
+  );
+
+  const tab = (value: "orders" | "open", label: string) => (
+    <button
+      type="button"
+      aria-pressed={mode === value}
+      onClick={() => {
+        setMode(value);
+        setPicked(true);
+      }}
+      className="min-h-[48px] cursor-pointer rounded-[14px] text-[16px] font-medium transition-colors duration-200"
+      style={mode === value ? { background: "var(--action-bg)", color: "var(--dark-ink)" } : { color: "var(--ink)" }}
+    >
+      {label}
+    </button>
+  );
+
+  const bigFigure = "tabular-nums mt-1 text-[44px] font-semibold leading-none tracking-[-0.03em] sm:text-[60px]";
+  const unit = "text-[20px] font-medium tracking-normal";
+  const swap = picked ? "sl-swap" : undefined;
+  const rowStyle = (selected: boolean) =>
+    selected ? { background: "var(--inner)", boxShadow: "var(--shadow-soft)" } : undefined;
+
+  const panel = () => {
+    if (mode === "open") {
+      return (
+        <div key="preview" className={swap}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="t-h3">What you would get</h2>
+            <span className="text-[14px]" style={muted}>Preview</span>
+          </div>
+          <div className="sl-inner mt-5 !p-5 sm:!p-7">
+            <p style={muted}>If a buyer takes it at once</p>
+            <p className={bigFigure}>
+              {waiting ? "…" : quoted(previewQuote.startQuote)} <span className={unit} style={muted}>USDC</span>
+            </p>
+            <p className="mt-3" style={muted}>
+              Lowest price:{" "}
+              <strong className="tabular-nums" style={{ color: "var(--ink)" }}>
+                {waiting ? "…" : quoted(previewQuote.floorQuote)} USDC
+              </strong>
+              , after {formatDurationSeconds(previewDurationSecs)}, at the current reference price.
+            </p>
+            <div className="mt-7">
+              <DutchAuctionCurve startBps={9950} floorBps={9200} currentBps={9950} progressPct={0} />
             </div>
           </div>
+          <Details>
+            <p>
+              Your mockUSDY moves into <code className="font-mono text-[13px]">sluice-settlement</code> and a Dutch
+              Auction runs from 9950 to 9200 bps of the reference price.
+            </p>
+            {!waiting && priced && (
+              <p className="tabular-nums">
+                Unit price starts at {formatUsdFromStroops(previewQuote.startUnit, 5)} and stops at{" "}
+                {formatUsdFromStroops(previewQuote.floorUnit, 5)}.
+              </p>
+            )}
+            {settlementLink}
+          </Details>
         </div>
-      )}
+      );
+    }
 
-      {/* Explicit RPC Fallback Banner */}
-      {isSimulated && (
-        <div
-          data-testid="banner-rpc-fallback"
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] px-4 py-3 sm:px-5"
-          style={{
-            backgroundColor: "var(--status-degraded-bg)",
-            border: "1px solid var(--status-degraded-border)",
-            color: "var(--status-degraded)",
-          }}
-        >
-          <div className="flex items-center gap-2.5 text-[13px]">
-            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              <strong>{SIMULATED_LABEL}</strong> — Displaying deterministic Testnet seed (
-              {snapshot.fallbackReason ?? "Soroban RPC temporarily unreachable"}).
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={handleRefresh}
-            hidden={DEMO_MODE}
-            disabled={refreshing}
-            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
-            style={{
-              backgroundColor: "var(--action-bg)",
-              color: "var(--action-ink)",
-            }}
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-              aria-hidden="true"
+    if (!waiting && (!selectedOrder || !selectedQuote)) {
+      return (
+        <>
+          <p style={muted}>No exit orders yet. Open one under Sell.</p>
+          {txFeedback("open")}
+        </>
+      );
+    }
+
+    const open = selectedOrder === null || selectedOrder.status === "Open";
+    const atFloor = selectedQuote?.atFloor ?? false;
+    const amount = selectedOrder ? formatStroops(selectedOrder.rwaAmount, 2) : "…";
+
+    return (
+      <div key={selectedOrder?.orderId ?? "waiting"} className={swap}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="t-h3">Order {selectedOrder?.orderId ?? "…"}</h2>
+          {selectedOrder ? (
+            <StatusBadge
+              variant={open ? "auction" : orderBadge(selectedOrder.status)}
+              label={open ? (atFloor ? "Lowest price reached" : "Price dropping") : selectedOrder.status}
             />
-            <span>{refreshing ? "Retrying…" : "Retry Live RPC"}</span>
-          </button>
-        </div>
-      )}
-
-      {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-2">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">24/7 Live Exit Board · Soroban Protocol 30</span>
-          </div>
-          <h1 className="mt-2.5 text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.08] tracking-[-0.025em]">
-            <span className="font-light" style={{ color: "var(--ink-dim)" }}>
-              24/7 instant RWA exit desk.{" "}
-            </span>
-            <span className="font-medium" style={{ color: "var(--ink)" }}>
-              1-tx atomic Dutch Auction.
-            </span>
-          </h1>
+          ) : (
+            <span className="text-[14px]" style={muted}>Reading Stellar Testnet…</span>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <StatusBadge
-            testId="app-protocol-status"
-            simulated={isSimulated}
-            variant={reserves.variant}
-            label={reserves.label}
-          />
-          <button
-            type="button"
-            onClick={handleRefresh}
-            hidden={DEMO_MODE}
-            disabled={refreshing}
-            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
-            style={{
-              backgroundColor: "var(--surface)",
-              color: "var(--ink)",
-              border: "1px solid var(--line-strong)",
-            }}
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-            <span>
-              {refreshing
-                ? "Syncing RPC…"
-                : isSimulated
-                  ? "Retry Live RPC"
-                  : "Live Testnet RPC"}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* Bordered 4-Column Dual-Oracle Health Strip */}
-      <OracleHealthStrip
-        oracleHealth={snapshot.oracleHealth}
-        oracleErrorReason={snapshot.oracleErrorReason}
-        oraclePrice={snapshot.oraclePrice}
-        oracleConfig={snapshot.oracleConfig}
-        nowSecs={nowSecs}
-        simulated={isSimulated}
-      />
-
-      {/* Zero-Wallet Sea-Mist Callout for Judges & Visitors */}
-      <div
-        className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] px-4 py-3 sm:px-5"
-        style={{
-          backgroundColor: "var(--surface-subtle)",
-          border: "1px solid var(--line)",
-        }}
-      >
-        <p className="text-[13px] leading-[1.5]" style={{ color: "var(--ink)" }}>
-          <strong>No Testnet mockUSDY in your wallet?</strong> Test the full live 4-step protocol
-          flow with zero wallet in the
-          live demo.
-        </p>
-        <Link
-          href="/judge"
-          className="sluice-btn inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-full px-4 py-1.5 text-[12px] font-medium whitespace-nowrap"
-          style={{
-            backgroundColor: "var(--action-bg)",
-            color: "var(--action-ink)",
-          }}
-        >
-          <span>Open live demo</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
-      </div>
-
-      {/* Interactive 2-Column Stage-and-Preview Split */}
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        {/* Left Column: Mode Switch + Orders List OR Open Exit Preview Form */}
-        <section className="w-full lg:w-[430px] shrink-0 space-y-4">
-          {/* Segmented Mode Switch */}
-          <div
-            className="grid grid-cols-2 rounded-[10px] p-1"
-            style={{
-              backgroundColor: "var(--surface)",
-              border: "1px solid var(--line)",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setMode("orders")}
-              className="sluice-btn min-h-[40px] rounded-[8px] px-3 text-[13px] font-medium cursor-pointer"
-              style={{
-                backgroundColor: mode === "orders" ? "var(--action-bg)" : "transparent",
-                color: mode === "orders" ? "var(--action-ink)" : "var(--ink-secondary)",
-              }}
-            >
-              Active Orders ({snapshot.orders.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("open")}
-              className="sluice-btn min-h-[40px] rounded-[8px] px-3 text-[13px] font-medium cursor-pointer"
-              style={{
-                backgroundColor: mode === "open" ? "var(--action-bg)" : "transparent",
-                color: mode === "open" ? "var(--action-ink)" : "var(--ink-secondary)",
-              }}
-            >
-              Open Exit
-            </button>
-          </div>
-
-          {mode === "orders" ? (
-            <div className="space-y-3">
-              {snapshot.orders.length === 0 ? (
-                <div
-                  className="rounded-[12px] p-6 text-center"
-                  style={{
-                    backgroundColor: "var(--surface)",
-                    border: "1px solid var(--line)",
-                  }}
-                >
-                  <p className="text-[14px] font-medium" style={{ color: "var(--ink)" }}>
-                    No exit orders found on-chain.
-                  </p>
-                  <p className="mt-1 text-[13px]" style={{ color: "var(--ink-secondary)" }}>
-                    Switch to Open Exit to preview a new Dutch Auction order.
+        {open ? (
+          <>
+            <div className="sl-inner mt-5 !p-5 sm:!p-7">
+              <div className="grid gap-5 sm:grid-cols-[1fr_auto] sm:items-end">
+                <div>
+                  <p style={muted}>Pay now</p>
+                  <p className={bigFigure}>
+                    {selectedQuote ? quoted(selectedQuote.quoteAmount) : "…"}{" "}
+                    <span className={unit} style={muted}>USDC</span>
                   </p>
                 </div>
+                <div className="sm:text-right">
+                  <p style={muted}>You receive</p>
+                  <p className="tabular-nums mt-1 text-[22px] font-semibold">{amount} mockUSDY</p>
+                </div>
+              </div>
+              <div className="mt-7">
+                <DutchAuctionCurve
+                  startBps={selectedOrder?.startBps ?? 9950}
+                  floorBps={selectedOrder?.floorBps ?? 9200}
+                  currentBps={selectedQuote?.discountBps ?? 9950}
+                  progressPct={selectedQuote?.progressPct ?? 0}
+                />
+              </div>
+              <p className="tabular-nums mt-4 border-t pt-4" style={{ borderColor: "var(--line-subtle)" }}>
+                {selectedQuote ? (
+                  <>
+                    <strong className="font-semibold" style={{ color: "var(--accent-text)" }}>
+                      {discountOff(selectedQuote.discountBps)} off
+                    </strong>
+                    <span style={muted}>
+                      {atFloor
+                        ? ". The price will not drop further."
+                        : `. Lowest price in ${formatDurationSeconds(selectedQuote.remainingSecs)}.`}
+                    </span>
+                  </>
+                ) : (
+                  <span style={muted}>Reading the price…</span>
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleFillExit()}
+              disabled={waiting || isFrozen || snapshot.oracleHealth !== "Healthy" || txBusy}
+              data-testid="app-fill-exit-btn"
+              className="sluice-btn sl-btn sl-btn-primary mt-5 w-full"
+            >
+              {txBusy && txAction === "fill" ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
-                snapshot.orders.map((order, idx) => {
-                  const isSelected = selectedOrder?.orderId === order.orderId;
-                  const liveQuote = computeDutchAuctionQuote(
-                    order,
-                    referenceOraclePrice,
-                    nowSecs,
-                  );
-                  const badgeIndex = String(idx + 1).padStart(2, "0");
+                <Wallet className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>
+                {isFrozen
+                  ? "Buying halted: protocol frozen"
+                  : snapshot.oracleHealth !== "Healthy"
+                    ? "Buying paused: no healthy price"
+                    : txBusy && txAction === "fill"
+                      ? STAGE_LABELS[txStage]
+                      : address && selectedQuote
+                        ? `Buy for up to ${formatStroops(selectedQuote.maxQuoteAmount, 4)} USDC`
+                        : "Connect wallet to buy"}
+              </span>
+            </button>
+          </>
+        ) : (
+          <div className="sl-inner mt-5 !p-5 sm:!p-7">
+            <p style={muted}>Amount</p>
+            <p className={bigFigure}>
+              {amount} <span className={unit} style={muted}>mockUSDY</span>
+            </p>
+            <p className="mt-4" style={muted}>
+              This order is {selectedOrder.status.toLowerCase()} and can no longer be bought.
+            </p>
+          </div>
+        )}
+        {txFeedback("fill")}
+        {txFeedback("open")}
+        {open && (
+          <p className="mt-3 text-center text-[15px]" style={muted}>
+            No Testnet tokens?{" "}
+            <Link href="/judge" className="inline-flex min-h-[44px] items-center underline underline-offset-[3px]" style={{ color: "var(--ink)" }}>
+              Try the live demo
+            </Link>
+          </p>
+        )}
+        {selectedOrder && selectedQuote && (
+          <Details>
+            <p className="tabular-nums">
+              Seller {truncateAddress(selectedOrder.seller)}. Duration {formatDurationSeconds(selectedOrder.durationSecs)}.
+              {open && ` Elapsed ${formatDurationSeconds(selectedQuote.elapsedSecs)}.`}
+            </p>
+            {open && priced && (
+              <>
+                <p className="tabular-nums">
+                  Unit price {formatUsdFromStroops(selectedQuote.unitPrice, 5)}, {selectedQuote.discountBps} bps of the
+                  reference price. The auction runs from {selectedOrder.startBps} to {selectedOrder.floorBps} bps.
+                  Competing buyers can end it early.
+                </p>
+                <p className="tabular-nums">
+                  <code className="font-mono text-[13px]">fill_exit</code> takes at most{" "}
+                  {formatStroops(selectedQuote.maxQuoteAmount, 4)} USDC (
+                  <code className="font-mono text-[13px]">max_quote_amount</code>, +0.25%), pays the seller the exact
+                  price (<code className="font-mono text-[13px]">quote_amount</code>), and returns the rest in the same
+                  transaction.
+                </p>
+              </>
+            )}
+            {settlementLink}
+          </Details>
+        )}
+      </div>
+    );
+  };
 
+  return (
+    <div className="sl-wrap pb-6">
+      {pending && <Arrive pending={pending} onArrive={handleArrive} />}
+      <PageHead
+        tag="Exit desk"
+        note="24/7, one transaction"
+        lines={["The price drops", "until someone buys"]}
+        lead="Sell mockUSDY for USDC, or buy from someone who is selling."
+        retry={isSimulated}
+        busy={refreshing}
+        onRefresh={handleRefresh}
+        badge={
+          waiting ? (
+            <span className="text-[14px]" style={muted}>Reading Stellar Testnet…</span>
+          ) : (
+            <StatusBadge testId="app-protocol-status" simulated={isSimulated} variant={reserves.variant} label={reserves.label} />
+          )
+        }
+      />
+      {isFrozen && (
+        <FrozenBanner>
+          Escrow deficit of <strong>{formatStroops(snapshot.protocolState.deficit, 4)} mockUSDY</strong> recorded
+          on-chain. New exits and fills are halted until reserves are replenished.
+        </FrozenBanner>
+      )}
+      {isSimulated && <FallbackBanner reason={snapshot.fallbackReason} busy={refreshing} onRetry={handleRefresh} />}
+
+      <div className="mt-9 grid items-start gap-4 lg:grid-cols-[390px_minmax(0,1fr)]">
+        <div className="max-lg:contents lg:space-y-4">
+          <div className="sl-enter grid grid-cols-2 gap-1 rounded-[18px] p-1.5" style={{ background: "var(--surface)", ...after(440) }}>
+            {tab("orders", "Orders")}
+            {tab("open", "Sell")}
+          </div>
+          {mode === "orders" ? (
+            <>
+              <div className="sl-card sl-enter !p-3" style={after(500)}>
+                <h2 className="px-3 pb-2 pt-2 text-[16px] font-medium">
+                  Open now {waiting ? "" : `(${openOrders.length})`}
+                </h2>
+                {waiting ? (
+                  <p className="flex min-h-[82px] items-center px-4" style={muted}>Reading orders…</p>
+                ) : (
+                  openOrders.length === 0 && (
+                    <p className="px-3 pb-3" style={muted}>
+                      {snapshot.orders.length === 0 ? "No exit orders found on-chain." : "No open orders."} Start one under Sell.
+                    </p>
+                  )
+                )}
+                {openOrders.map((order) => {
+                  const quote = computeDutchAuctionQuote(order, referenceOraclePrice, nowSecs);
+                  const selected = selectedOrder?.orderId === order.orderId;
                   return (
                     <button
                       key={order.orderId}
                       type="button"
                       data-testid={`app-order-row-${order.orderId}`}
                       data-demo={isSimulated ? "simulated" : undefined}
-                      onClick={() => setSelectedOrderId(order.orderId)}
-                      className="sluice-btn w-full text-left rounded-[12px] p-4 cursor-pointer block"
-                      style={{
-                        backgroundColor: "var(--surface)",
-                        border: isSelected
-                          ? "1px solid var(--accent)"
-                          : "1px solid var(--line)",
-                        boxShadow: isSelected ? "var(--shadow-deep)" : "none",
-                      }}
+                      aria-pressed={selected}
+                      onClick={() => select(order)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[18px] p-4 text-left transition-colors duration-200"
+                      style={rowStyle(selected)}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <span
-                            className="tabular-nums inline-flex h-6 min-w-[26px] items-center justify-center rounded-[3px] px-1.5 text-[12px] font-semibold"
-                            style={{
-                              backgroundColor: "var(--accent-text)",
-                              color: "var(--accent-ink)",
-                            }}
-                          >
-                            {badgeIndex}
-                          </span>
-                          <span
-                            className="tabular-nums text-[15px] font-medium"
-                            style={{ color: "var(--ink)" }}
-                          >
-                            Order #{order.orderId}
-                          </span>
-                        </div>
-                        <StatusBadge
-                          variant={
-                            order.status === "Open"
-                              ? "auction"
-                              : order.status === "Filled"
-                                ? "filled"
-                                : "cancelled"
-                          }
-                          label={
-                            order.status === "Open"
-                              ? liveQuote.atFloor
-                                ? `8.00% Floor (${order.floorBps} bps)`
-                                : `${((10_000 - liveQuote.discountBps) / 100).toFixed(2)}% Disc. · ${liveQuote.discountBps} bps`
-                              : order.status
-                          }
-                        />
-                      </div>
-
-                      <div className="mt-3.5 grid grid-cols-2 gap-3">
-                        <div>
-                          <p className="sluice-eyebrow">Escrowed RWA</p>
-                          <p
-                            className="tabular-nums mt-1 inline-flex items-center gap-1.5 text-[16px] font-medium"
-                            style={{ color: "var(--ink)" }}
-                          >
-                            <TokenIcon asset="usdy" size="xs" roundedFull />
-                            <span>{formatStroops(order.rwaAmount, 2)}</span>
-                            <span className="text-[12px]" style={{ color: "var(--ink-dim)" }}>
-                              mockUSDY
-                            </span>
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="sluice-eyebrow">Current Quote</p>
-                          <p
-                            className="tabular-nums mt-1 inline-flex items-center justify-end gap-1.5 text-[16px] font-medium"
-                            style={{
-                              color:
-                                order.status === "Open"
-                                  ? "var(--accent-text)"
-                                  : "var(--ink-secondary)",
-                            }}
-                          >
-                            <TokenIcon asset="usdc" size="xs" roundedFull />
-                            <span>{formatStroops(liveQuote.quoteAmount, 4)}</span>
-                            <span className="text-[12px]" style={{ color: "var(--ink-dim)" }}>
-                              USDC
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* 2px Terracotta decay progress bar */}
-                      <div
-                        className="mt-3.5 h-[2px] w-full overflow-hidden rounded-full"
-                        style={{ backgroundColor: "var(--line-subtle)" }}
-                      >
-                        <div
-                          className="sluice-progress-fill h-full"
-                          style={{
-                            width:
-                              order.status === "Open"
-                                ? `${liveQuote.progressPct}%`
-                                : "100%",
-                            backgroundColor:
-                              order.status === "Open"
-                                ? "var(--accent)"
-                                : "var(--line-strong)",
-                          }}
-                        />
-                      </div>
-
-                      <div
-                        className="mt-2.5 flex items-center justify-between text-[12px]"
-                        style={{ color: "var(--ink-dim)" }}
-                      >
-                        <span className="font-mono">
-                          Seller {truncateAddress(order.seller)}
+                      <span className="flex items-center gap-3">
+                        <TokenIcon asset="usdy" size="lg" roundedFull />
+                        <span>
+                          <strong className="tabular-nums block text-[18px] font-semibold">
+                            {formatStroops(order.rwaAmount, 2)} mockUSDY
+                          </strong>
+                          <span className="text-[14px]" style={muted}>Order {order.orderId}</span>
                         </span>
-                        <span className="tabular-nums">
-                          {order.status === "Open"
-                            ? liveQuote.atFloor
-                              ? "Floor locked (92.00%)"
-                              : `${formatDurationSeconds(liveQuote.remainingSecs)} left`
-                            : `Duration ${formatDurationSeconds(order.durationSecs)}`}
+                      </span>
+                      <span className="text-right">
+                        <strong className="tabular-nums block text-[18px] font-semibold">
+                          {quoted(quote.quoteAmount)}
+                          <span className="sr-only"> USDC</span>
+                        </strong>
+                        <span className="tabular-nums text-[14px]" style={{ color: "var(--accent-text)" }}>
+                          {discountOff(quote.discountBps)} off
                         </span>
-                      </div>
+                      </span>
                     </button>
                   );
-                })
-              )}
-
-              {/* Compact Proof-of-Reserves Summary Card */}
-              <div
-                data-testid="app-reserve-summary"
-                data-demo={isSimulated ? "simulated" : undefined}
-                className="rounded-[12px] p-4"
-                style={{
-                  backgroundColor: "var(--surface-subtle)",
-                  border: "1px solid var(--line)",
-                }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="sluice-eyebrow">Escrow Reserve Invariant</span>
-                  <ShieldCheck
-                    className="h-4 w-4"
-                    style={{ color: reserves.color }}
-                    aria-hidden="true"
-                  />
-                </div>
-                <div className="mt-2.5 grid grid-cols-2 gap-3 text-[13px]">
-                  <div>
-                    <p style={{ color: "var(--ink-dim)" }}>Actual Vault Balance</p>
-                    <p className="tabular-nums font-medium mt-0.5" style={{ color: "var(--ink)" }}>
-                      {formatStroops(snapshot.protocolState.actualRwaBalance, 4)} mockUSDY
-                    </p>
-                    <p className="font-mono text-[10.5px]" style={{ color: "var(--ink-dim)" }}>
-                      actual_rwa_balance
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p style={{ color: "var(--ink-dim)" }}>Owed to Sellers</p>
-                    <p className="tabular-nums font-medium mt-0.5" style={{ color: "var(--ink)" }}>
-                      {formatStroops(snapshot.protocolState.recordedRwaBalance, 4)} mockUSDY
-                    </p>
-                    <p className="font-mono text-[10.5px]" style={{ color: "var(--ink-dim)" }}>
-                      recorded_rwa_balance
-                    </p>
-                  </div>
-                </div>
+                })}
               </div>
-            </div>
+              {(waiting || doneOrders.length > 0) && (
+                <div className="sl-card sl-enter !p-3 max-lg:order-3" style={after(560)}>
+                  <h2 className="px-3 pb-1 pt-2 text-[16px] font-medium">Done {waiting ? "" : `(${doneOrders.length})`}</h2>
+                  {waiting && <p className="flex min-h-[188px] items-center px-3" style={muted}>Reading orders…</p>}
+                  {(showAll ? doneOrders : doneOrders.slice(0, DONE_SHOWN)).map((order) => {
+                    const selected = selectedOrder?.orderId === order.orderId;
+                    return (
+                      <button
+                        key={order.orderId}
+                        type="button"
+                        data-testid={`app-order-row-${order.orderId}`}
+                        data-demo={isSimulated ? "simulated" : undefined}
+                        aria-pressed={selected}
+                        onClick={() => select(order)}
+                        className="flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-3 rounded-[14px] px-3 text-left text-[15px]"
+                        style={rowStyle(selected)}
+                      >
+                        <span className="tabular-nums">
+                          Order {order.orderId}
+                          <span style={muted}> · {formatStroops(order.rwaAmount, 2)} mockUSDY</span>
+                        </span>
+                        <StatusBadge variant={orderBadge(order.status)} label={order.status} />
+                      </button>
+                    );
+                  })}
+                  {doneOrders.length > DONE_SHOWN && (
+                    <button
+                      type="button"
+                      aria-expanded={showAll}
+                      onClick={() => setShowAll((v) => !v)}
+                      className="min-h-[44px] w-full cursor-pointer rounded-[14px] text-[15px] font-medium underline underline-offset-[3px]"
+                    >
+                      {showAll ? "Show fewer" : `Show all ${doneOrders.length}`}
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
           ) : (
-            /* Open Exit Form */
             <form
               data-testid="app-open-exit-form"
               data-demo={isSimulated ? "simulated" : undefined}
@@ -624,540 +632,123 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                 e.preventDefault();
                 void handleOpenExit();
               }}
-              className="rounded-[12px] p-5 space-y-4"
-              style={{
-                backgroundColor: "var(--surface)",
-                border: "1px solid var(--line)",
-              }}
+              className="sl-card sl-swap space-y-5"
             >
-              <div>
-                <p className="sluice-eyebrow">Create 24/7 Instant Exit Order</p>
-                <h2
-                  className="mt-1 text-[20px] font-medium tracking-[-0.02em]"
-                  style={{ color: "var(--ink)" }}
-                >
-                  Escrow mockUSDY for Dutch Auction
-                </h2>
-                <p className="mt-1 text-[13px]" style={{ color: "var(--ink-secondary)" }}>
-                  Escrows your mockUSDY into sluice-settlement and starts a 0.50% → 8.00% discount
-                  Dutch Auction (9950 → 9200 bps).
-                </p>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="rwa-amount-input"
-                  className="inline-flex items-center gap-1.5 text-[12px] font-medium mb-1.5"
-                  style={{ color: "var(--ink)" }}
-                >
-                  <TokenIcon asset="usdy" size="xs" roundedFull />
-                  <span>RWA Amount (mockUSDY)</span>
-                </label>
-                <input
-                  id="rwa-amount-input"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={previewRwaInput}
-                  onChange={(e) => setPreviewRwaInput(e.target.value)}
-                  className="tabular-nums w-full rounded-[8px] px-3.5 py-2.5 text-[15px] font-medium outline-none"
-                  style={{
-                    backgroundColor: "var(--canvas)",
-                    color: "var(--ink)",
-                    border: "1px solid var(--line-strong)",
-                  }}
-                />
-              </div>
-
-              <div>
+              <h2 className="t-h3">Start an exit</h2>
+              <label className="block">
+                <span className="text-[15px]" style={muted}>You sell</span>
                 <span
-                  className="block text-[12px] font-medium mb-1.5"
-                  style={{ color: "var(--ink)" }}
+                  className="mt-1.5 flex items-center gap-3 rounded-[18px] px-4 focus-within:outline focus-within:outline-2 focus-within:outline-[var(--accent-text)]"
+                  style={{ background: "var(--inner)", boxShadow: "var(--shadow-soft)" }}
                 >
-                  Auction Decay Window (9950 &rarr; 9200 bps)
+                  <TokenIcon asset="usdy" size="md" roundedFull />
+                  <input
+                    id="rwa-amount-input"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    value={previewRwaInput}
+                    onChange={(e) => setPreviewRwaInput(e.target.value)}
+                    className="tabular-nums min-h-[64px] w-full min-w-0 bg-transparent text-[28px] font-semibold outline-none"
+                  />
+                  <span style={muted}>mockUSDY</span>
                 </span>
-                <div className="grid grid-cols-4 gap-2">
+              </label>
+              <fieldset>
+                <legend className="text-[15px]" style={muted}>Price drops over</legend>
+                <div className="mt-1.5 grid grid-cols-4 gap-2">
                   {DURATION_PRESETS.map((preset) => {
                     const active = previewDurationSecs === preset.seconds;
                     return (
                       <button
                         key={preset.seconds}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => setPreviewDurationSecs(preset.seconds)}
-                        className="sluice-btn tabular-nums min-h-[40px] rounded-[8px] text-[13px] font-medium cursor-pointer"
-                        style={{
-                          backgroundColor: active ? "var(--action-bg)" : "var(--canvas)",
-                          color: active ? "var(--action-ink)" : "var(--ink)",
-                          border: active
-                            ? "1px solid var(--action-bg)"
-                            : "1px solid var(--line)",
-                        }}
+                        className="sluice-btn tabular-nums min-h-[48px] cursor-pointer rounded-[14px] font-medium"
+                        style={active ? { background: "var(--action-bg)", color: "var(--dark-ink)" } : { background: "var(--soft)" }}
                       >
                         {preset.label}
                       </button>
                     );
                   })}
                 </div>
+              </fieldset>
+              <div>
+                <button type="submit" disabled={waiting || isFrozen || txBusy} className="sluice-btn sl-btn sl-btn-primary w-full">
+                  {txBusy && txAction === "open" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Wallet className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  <span>
+                    {isFrozen
+                      ? "Selling halted: protocol frozen"
+                      : txBusy && txAction === "open"
+                        ? STAGE_LABELS[txStage]
+                        : address
+                          ? "Sign and open exit"
+                          : "Connect wallet to sell"}
+                  </span>
+                </button>
+                {txFeedback("open")}
               </div>
-
-              <div
-                className="rounded-[10px] p-3.5 space-y-2 text-[13px]"
-                style={{
-                  backgroundColor: "var(--canvas)",
-                  border: "1px solid var(--line)",
-                }}
-              >
-                <div className="flex justify-between">
-                  <span style={{ color: "var(--ink-dim)" }}>Start Quote (99.50%)</span>
-                  <span className="tabular-nums font-medium" style={{ color: "var(--ink)" }}>
-                    {formatStroops(previewQuote.startQuote, 4)} USDC
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span style={{ color: "var(--ink-dim)" }}>Floor Clamp (92.00%)</span>
-                  <span className="tabular-nums font-medium" style={{ color: "var(--accent-text)" }}>
-                    {formatStroops(previewQuote.floorQuote, 4)} USDC
-                  </span>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isFrozen || txBusy}
-                className="sluice-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-5 text-[13px] font-medium cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
-                style={{
-                  backgroundColor: "var(--action-bg)",
-                  color: "var(--action-ink)",
-                }}
-              >
-                {txBusy && txAction === "open" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Wallet className="h-4 w-4" aria-hidden="true" />
-                )}
-                <span>
-                  {isFrozen
-                    ? "Escrow Halted (Protocol Frozen)"
-                    : txBusy && txAction === "open"
-                      ? STAGE_LABELS[txStage]
-                      : address
-                        ? "Sign & Open Exit Order"
-                        : "Connect Wallet to Open Exit"}
-                </span>
-              </button>
-
-              {txAction === "open" && txStage === "error" && txError && (
-                <p
-                  role="alert"
-                  className="rounded-[8px] px-3 py-2 text-[12px]"
-                  style={{
-                    backgroundColor: "var(--status-frozen-bg)",
-                    color: "var(--status-frozen)",
-                    border: "1px solid var(--status-frozen-border)",
-                  }}
-                >
-                  {txError}
-                </p>
-              )}
-
-              {txAction === "open" && txReceipt && (
-                <div
-                  className="rounded-[8px] px-3.5 py-2.5 text-[12px] flex items-center justify-between gap-2"
-                  style={{
-                    backgroundColor: "var(--status-active-bg)",
-                    color: "var(--status-active)",
-                    border: "1px solid var(--status-active-border)",
-                  }}
-                >
-                  <span className="inline-flex items-center gap-1.5 font-medium">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    Exit opened ({truncateAddress(txReceipt.hash, 6, 5)})
-                  </span>
-                  <a
-                    href={txReceipt.explorerUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 underline underline-offset-2 font-medium"
-                  >
-                    <span>Explorer</span>
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                </div>
-              )}
             </form>
           )}
-        </section>
+        </div>
 
-        {/* Right Column: Sticky Dutch Auction Inspector (normal flow on mobile 390x844) */}
         <section
+          id="app-panel"
           data-testid="app-auction-inspector"
           data-demo={isSimulated ? "simulated" : undefined}
-          aria-label="Dutch Auction Inspector"
-          className="w-full flex-1 lg:sticky lg:top-[calc(var(--nav-space)-12px)] lg:self-start"
+          aria-label={mode === "open" ? "Preview" : "Selected order"}
+          className="sl-card sl-enter scroll-mt-[var(--nav-space)] max-lg:order-2"
+          style={after(540)}
         >
-          <div
-            key={mode === "open" ? "preview-open" : `order-${selectedOrder?.orderId ?? "none"}`}
-            className="sluice-wipe rounded-[14px] p-5 sm:p-7 space-y-5"
-            style={{
-              backgroundColor: "var(--surface)",
-              border: "1px solid var(--line-strong)",
-              boxShadow: "var(--shadow-deep)",
-            }}
-          >
-            {mode === "open" ? (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="sluice-eyebrow">Exit Parameter Preview</p>
-                    <h2
-                      className="tabular-nums mt-1 inline-flex items-center gap-2 text-[clamp(1.25rem,1.9vw,1.75rem)] font-medium leading-[1.12] tracking-[-0.02em]"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      <TokenIcon asset="usdy" size="sm" roundedFull />
-                      <span>{previewRwaInput || "0"} mockUSDY &rarr;</span>
-                      <TokenIcon asset="usdc" size="sm" roundedFull />
-                      <span>USDC</span>
-                    </h2>
-                  </div>
-                  <StatusBadge variant="auction" label="9950 → 9200 bps Decay" />
-                </div>
+          {panel()}
+        </section>
+      </div>
 
-                <DutchAuctionCurve
-                  startBps={9950}
-                  floorBps={9200}
-                  currentBps={9950}
-                  progressPct={0}
-                  durationSecs={previewDurationSecs}
-                />
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div
-                    className="rounded-[10px] p-4"
-                    style={{
-                      backgroundColor: "var(--canvas)",
-                      border: "1px solid var(--line)",
-                    }}
-                  >
-                    <p className="sluice-eyebrow">Initial Unit Price</p>
-                    <p
-                      className="tabular-nums mt-1.5 text-[clamp(1.5rem,2.2vw,1.875rem)] font-medium"
-                      style={{ color: "var(--accent)" }}
-                    >
-                      {formatUsdFromStroops(previewQuote.startUnit, 5)}
-                    </p>
-                    <p className="mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-                      99.50% of dual-oracle price
-                    </p>
-                  </div>
-                  <div
-                    className="rounded-[10px] p-4"
-                    style={{
-                      backgroundColor: "var(--canvas)",
-                      border: "1px solid var(--line)",
-                    }}
-                  >
-                    <p className="sluice-eyebrow">Hard Floor Unit Price</p>
-                    <p
-                      className="tabular-nums mt-1.5 text-[clamp(1.5rem,2.2vw,1.875rem)] font-medium"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      {formatUsdFromStroops(previewQuote.floorUnit, 5)}
-                    </p>
-                    <p className="mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-                      92.00% clamp after {formatDurationSeconds(previewDurationSecs)}
-                    </p>
-                  </div>
-                </div>
-              </>
-            ) : selectedOrder && selectedQuote ? (
-              <>
-                {/* Inspector Header */}
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="sluice-eyebrow">Dutch Auction Inspector</span>
-                      <span
-                        className="tabular-nums rounded-[4px] px-1.5 py-0.5 font-mono text-[11px]"
-                        style={{
-                          backgroundColor: "var(--canvas)",
-                          color: "var(--ink-secondary)",
-                          border: "1px solid var(--line)",
-                        }}
-                      >
-                        ORDER #{selectedOrder.orderId}
-                      </span>
-                    </div>
-                    <h2
-                      className="tabular-nums mt-1.5 inline-flex items-center gap-2 text-[clamp(1.375rem,2vw,1.75rem)] font-medium leading-[1.12] tracking-[-0.02em]"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      <TokenIcon asset="usdy" size="md" roundedFull />
-                      <span>{formatStroops(selectedOrder.rwaAmount, 4)} mockUSDY</span>
-                    </h2>
-                  </div>
-
-                  <StatusBadge
-                    variant={
-                      selectedOrder.status === "Open"
-                        ? "auction"
-                        : selectedOrder.status === "Filled"
-                          ? "filled"
-                          : "cancelled"
-                    }
-                    label={
-                      selectedOrder.status === "Open"
-                        ? selectedQuote.atFloor
-                          ? "Auction Live · Floor Reached"
-                          : "Auction Live"
-                        : selectedOrder.status
-                    }
-                  />
-                </div>
-
-                {/* Live Valuation Readout */}
-                <div className="space-y-2.5">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div
-                    className="rounded-[10px] p-4"
-                    style={{
-                      backgroundColor: "var(--canvas)",
-                      border: "1px solid var(--line)",
-                    }}
-                  >
-                    <p className="sluice-eyebrow">Current Exit Discount</p>
-                    <p
-                      className="tabular-nums mt-1.5 text-[clamp(1.5rem,2.2vw,1.875rem)] font-medium leading-[1.1]"
-                      style={{ color: "var(--accent)" }}
-                    >
-                      {((10_000 - selectedQuote.discountBps) / 100).toFixed(2)}%
-                    </p>
-                    <p className="tabular-nums mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-                      {selectedQuote.discountBps} bps ({formatBpsAsPercent(selectedQuote.discountBps)}{" "}
-                      of oracle · {formatDiscountFromPar(selectedQuote.discountBps)})
-                    </p>
-                  </div>
-
-                  <div
-                    className="rounded-[10px] p-4"
-                    style={{
-                      backgroundColor: "var(--canvas)",
-                      border: "1px solid var(--line)",
-                    }}
-                  >
-                    <p className="sluice-eyebrow">Unit Price</p>
-                    <p
-                      className="tabular-nums mt-1.5 text-[clamp(1.5rem,2.2vw,1.875rem)] font-medium leading-[1.1]"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      {formatUsdFromStroops(selectedQuote.unitPrice, 5)}
-                    </p>
-                    <p className="mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-                      USDC per mockUSDY
-                    </p>
-                  </div>
-
-                  <div
-                    className="rounded-[10px] p-4"
-                    style={{
-                      backgroundColor: "var(--canvas)",
-                      border: "1px solid var(--line)",
-                    }}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <TokenIcon asset="usdc" size="xs" roundedFull />
-                      <p className="sluice-eyebrow">Exact Fill Quote</p>
-                    </div>
-                    <p
-                      className="tabular-nums mt-1.5 text-[clamp(1.5rem,2.2vw,1.875rem)] font-medium leading-[1.1]"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      {formatStroops(selectedQuote.quoteAmount, 4)}
-                    </p>
-                    <p className="mt-1 text-[12px]" style={{ color: "var(--ink-dim)" }}>
-                      USDC to seller (1-tx)
-                    </p>
-                  </div>
-                </div>
-                <p className="text-[12.5px] leading-[1.5]" style={{ color: "var(--ink-secondary)" }}>
-                  LP competition stops the auction early near 0.50% discount (9950 bps); the 8.00%
-                  floor (9200 bps) is the maximum seller protection cap.
-                </p>
-                </div>
-
-                {/* Live 2px Terracotta Progress Bar */}
-                <div>
-                  <div
-                    className="flex items-center justify-between text-[12px] mb-1.5"
-                    style={{ color: "var(--ink-secondary)" }}
-                  >
-                    <span className="tabular-nums">
-                      Elapsed: {formatDurationSeconds(selectedQuote.elapsedSecs)} /{" "}
-                      {formatDurationSeconds(selectedOrder.durationSecs)}
-                    </span>
-                    <span className="tabular-nums font-medium">
-                      {selectedQuote.atFloor
-                        ? "Floor clamped at 9200 bps"
-                        : `${formatDurationSeconds(selectedQuote.remainingSecs)} until floor`}
-                    </span>
-                  </div>
-                  <div
-                    className="h-[2px] w-full overflow-hidden rounded-full"
-                    style={{ backgroundColor: "var(--line-subtle)" }}
-                  >
-                    <div
-                      className="sluice-progress-fill h-full"
-                      style={{
-                        width: `${selectedQuote.progressPct}%`,
-                        backgroundColor: "var(--accent)",
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* SVG Linear Decay Curve */}
-                <DutchAuctionCurve
-                  startBps={selectedOrder.startBps}
-                  floorBps={selectedOrder.floorBps}
-                  currentBps={selectedQuote.discountBps}
-                  progressPct={selectedQuote.progressPct}
-                  durationSecs={selectedOrder.durationSecs}
-                />
-
-                {/* Deterministic max_quote_amount + Surplus Refund Notice */}
-                <div
-                  className="rounded-[10px] p-4 space-y-2 text-[13px]"
-                  style={{
-                    backgroundColor: "var(--surface-subtle)",
-                    border: "1px solid var(--line)",
-                  }}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium" style={{ color: "var(--ink)" }}>
-                      Max Quote Cap (max_quote_amount, +0.25% buffer)
-                    </span>
-                    <span
-                      className="tabular-nums font-mono font-medium"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      {formatStroops(selectedQuote.maxQuoteAmount, 4)} USDC
-                    </span>
-                  </div>
-                  <p className="leading-[1.55]" style={{ color: "var(--ink-secondary)" }}>
-                    For Soroban auth-tree stability during live decay,{" "}
-                    <code className="font-mono text-[12px]">fill_exit</code> pulls{" "}
-                    <code className="font-mono text-[12px]">max_quote_amount</code>, forwards the
-                    exact ledger-time <code className="font-mono text-[12px]">quote_amount</code>{" "}
-                    to the seller, and refunds the unused surplus back to the taker in the same
-                    atomic transaction.
-                  </p>
-                </div>
-
-                {/* Live 1-tx Fill Exit Action CTA */}
-                <div className="space-y-2.5">
-                  <button
-                    type="button"
-                    onClick={() => void handleFillExit()}
-                    disabled={
-                      selectedOrder.status !== "Open" ||
-                      isFrozen ||
-                      snapshot.oracleHealth !== "Healthy" ||
-                      txBusy
-                    }
-                    data-testid="app-fill-exit-btn"
-                    className="sluice-btn inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full px-6 text-[13px] font-medium cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
-                    style={{
-                      backgroundColor: "var(--action-bg)",
-                      color: "var(--action-ink)",
-                    }}
-                  >
-                    {txBusy && txAction === "fill" ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Wallet className="h-4 w-4" aria-hidden="true" />
-                    )}
-                    <span>
-                      {selectedOrder.status !== "Open"
-                        ? `Order #${selectedOrder.orderId} Already ${selectedOrder.status}`
-                        : isFrozen
-                          ? "Settlement Halted (Protocol Frozen)"
-                          : snapshot.oracleHealth !== "Healthy"
-                            ? "Quotes Paused (Oracle Degraded)"
-                            : txBusy && txAction === "fill"
-                              ? STAGE_LABELS[txStage]
-                              : address
-                                ? `Fill Order #${selectedOrder.orderId} (Max ${formatStroops(selectedQuote.maxQuoteAmount, 4)} USDC)`
-                                : "Connect Wallet to Fill Exit"}
-                    </span>
-                  </button>
-
-                  {txAction === "fill" && txStage === "error" && txError && (
-                    <p
-                      role="alert"
-                      className="rounded-[8px] px-3.5 py-2.5 text-[12px]"
-                      style={{
-                        backgroundColor: "var(--status-frozen-bg)",
-                        color: "var(--status-frozen)",
-                        border: "1px solid var(--status-frozen-border)",
-                      }}
-                    >
-                      {txError}
-                    </p>
-                  )}
-
-                  {txAction === "fill" && txReceipt && (
-                    <div
-                      className="rounded-[8px] px-3.5 py-2.5 text-[12px] flex flex-wrap items-center justify-between gap-2"
-                      style={{
-                        backgroundColor: "var(--status-active-bg)",
-                        color: "var(--status-active)",
-                        border: "1px solid var(--status-active-border)",
-                      }}
-                    >
-                      <span className="inline-flex items-center gap-1.5 font-medium">
-                        <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        Atomic settlement confirmed ({truncateAddress(txReceipt.hash, 8, 6)})
-                      </span>
-                      <a
-                        href={txReceipt.explorerUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 underline underline-offset-2 font-medium"
-                      >
-                        <span>View on Stellar Expert</span>
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>
-                    </div>
-                  )}
-
-                  <div
-                    className="flex flex-wrap items-center justify-between gap-2 pt-2 text-[12px]"
-                    style={{
-                      borderTop: "1px solid var(--line-subtle)",
-                      color: "var(--ink-dim)",
-                    }}
-                  >
-                    <span className="font-mono">
-                      Settlement: {truncateAddress(DEPLOYMENT.contracts.sluiceSettlement, 8, 6)}
-                    </span>
-                    <a
-                      href={`${EXPLORER_BASE}/contract/${DEPLOYMENT.contracts.sluiceSettlement}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 underline underline-offset-2"
-                      style={{ color: "var(--ink-secondary)" }}
-                    >
-                      <span>Inspect on Stellar Expert</span>
-                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                    </a>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <p className="text-[14px]" style={{ color: "var(--ink-secondary)" }}>
-                Select an exit order to inspect its live Dutch Auction decay.
-              </p>
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_390px]">
+        <div data-reveal="card">
+          <OracleHealthStrip
+            oracleHealth={snapshot.oracleHealth}
+            oracleErrorReason={snapshot.oracleErrorReason}
+            oraclePrice={snapshot.oraclePrice}
+            oracleConfig={snapshot.oracleConfig}
+            nowSecs={nowSecs}
+            simulated={isSimulated}
+            waiting={waiting}
+          />
+        </div>
+        <section
+          data-testid="app-reserve-summary"
+          data-demo={isSimulated ? "simulated" : undefined}
+          data-reveal="card"
+          aria-label="Reserves"
+          className="sl-dark flex flex-col justify-between gap-6 rounded-[28px] p-5 sm:p-7"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="t-h3">Vault</h2>
+            {!waiting && reserves.standing !== "verified" && (
+              <StatusBadge variant={reserves.variant} label={reserves.label} onDark />
             )}
           </div>
+          <div className="flex justify-between gap-4">
+            <div>
+              <p style={{ color: "var(--dark-muted)" }}>Holds</p>
+              <p className="t-big" style={{ color: reserves.standing === "verified" ? undefined : "var(--status-frozen-on-dark)" }}>
+                {waiting ? "…" : formatStroops(snapshot.protocolState.actualRwaBalance, 2)}
+              </p>
+            </div>
+            <div className="text-right">
+              <p style={{ color: "var(--dark-muted)" }}>Owes</p>
+              <p className="t-big">{waiting ? "…" : formatStroops(snapshot.protocolState.recordedRwaBalance, 2)}</p>
+            </div>
+          </div>
+          <Link href="/stats" className="inline-flex min-h-[44px] w-fit items-center underline underline-offset-[3px]">
+            Check the reserves
+          </Link>
         </section>
       </div>
     </div>

@@ -215,5 +215,12 @@
     "test": "cd apps/web && npx vitest run tests/rt-15-first-paint.test.tsx",
     "invariant": "INV-UI-6",
     "expect": "the headline is held back until Testnet answers"
+  },
+  {
+    "id": "NC-32",
+    "patch": "NC-32-done-order-counted-open.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-16-exit-desk.test.tsx -t 'counts only open orders'",
+    "invariant": "INV-UI-7",
+    "expect": "a finished order is counted as open"
   }
 ]

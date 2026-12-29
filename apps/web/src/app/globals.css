@@ -739,6 +739,12 @@ body {
     [data-testid="nav-pill"][data-compact] { scale: 0.93; box-shadow: var(--shadow-deep); }
   }
 
+  /* A card's content changes softly when another order is picked; a bar grows once on opening. */
+  @keyframes sl-swap { from { opacity: 0; translate: 0 10px; } }
+  .sl-swap { animation: sl-swap 450ms var(--ease-out-long) backwards; }
+  @keyframes sl-grow { from { scale: 0 1; } }
+  .sl-grow { transform-origin: left; animation: sl-grow 1300ms var(--ease-out-long) var(--d, 0ms) backwards; }
+
   /* A bar moves smoothly to its new value once a stage of the live demo is done. */
   .sl-fill { transition: transform 900ms var(--ease-out-long); }
 
