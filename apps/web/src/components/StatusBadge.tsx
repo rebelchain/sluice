@@ -1,5 +1,3 @@
-import { ShieldCheck, Clock, AlertTriangle, OctagonAlert, CheckCircle2, XCircle } from "lucide-react";
-
 export type BadgeVariant =
   | "active"
   | "auction"
@@ -14,84 +12,39 @@ interface StatusBadgeProps {
   label?: string;
   testId?: string;
   simulated?: boolean;
+  /** For the dark panels, where the colours for light surfaces are too dim to read. */
+  onDark?: boolean;
 }
 
-const VARIANT_CONFIG: Record<
-  BadgeVariant,
-  {
-    defaultLabel: string;
-    color: string;
-    bg: string;
-    border: string;
-    Icon: typeof ShieldCheck;
-  }
-> = {
-  active: {
-    defaultLabel: "Active — Reserves Verified",
-    color: "var(--status-active)",
-    bg: "var(--status-active-bg)",
-    border: "var(--status-active-border)",
-    Icon: ShieldCheck,
-  },
-  auction: {
-    defaultLabel: "Auction Live",
-    color: "var(--accent-text)",
-    bg: "var(--status-auction-bg)",
-    border: "var(--status-auction-border)",
-    Icon: Clock,
-  },
+const VARIANT_CONFIG: Record<BadgeVariant, { defaultLabel: string; color: string; onDark: string }> = {
+  active: { defaultLabel: "Reserves Verified", color: "var(--status-active)", onDark: "var(--status-active-on-dark)" },
+  auction: { defaultLabel: "Auction Live", color: "var(--accent-text)", onDark: "var(--status-degraded-on-dark)" },
   degraded: {
     defaultLabel: "Oracle Degraded — Quotes Paused",
     color: "var(--status-degraded)",
-    bg: "var(--status-degraded-bg)",
-    border: "var(--status-degraded-border)",
-    Icon: AlertTriangle,
+    onDark: "var(--status-degraded-on-dark)",
   },
   frozen: {
     defaultLabel: "Protocol Frozen — Clawback Deficit Detected",
     color: "var(--status-frozen)",
-    bg: "var(--status-frozen-bg)",
-    border: "var(--status-frozen-border)",
-    Icon: OctagonAlert,
+    onDark: "var(--status-frozen-on-dark)",
   },
-  mismatch: {
-    defaultLabel: "Reserve Mismatch",
-    color: "var(--status-frozen)",
-    bg: "var(--status-frozen-bg)",
-    border: "var(--status-frozen-border)",
-    Icon: AlertTriangle,
-  },
-  filled: {
-    defaultLabel: "Filled",
-    color: "var(--status-active)",
-    bg: "var(--status-active-bg)",
-    border: "var(--status-active-border)",
-    Icon: CheckCircle2,
-  },
-  cancelled: {
-    defaultLabel: "Cancelled",
-    color: "var(--ink-secondary)",
-    bg: "var(--canvas)",
-    border: "var(--line-strong)",
-    Icon: XCircle,
-  },
+  mismatch: { defaultLabel: "Reserve Mismatch", color: "var(--status-frozen)", onDark: "var(--status-frozen-on-dark)" },
+  filled: { defaultLabel: "Filled", color: "var(--status-active)", onDark: "var(--status-active-on-dark)" },
+  cancelled: { defaultLabel: "Cancelled", color: "var(--ink-secondary)", onDark: "var(--dark-muted)" },
 };
 
-export function StatusBadge({ variant, label, testId, simulated }: StatusBadgeProps) {
+/** A coloured dot and the state in words, so that the meaning does not rest on the colour. */
+export function StatusBadge({ variant, label, testId, simulated, onDark }: StatusBadgeProps) {
   const cfg = VARIANT_CONFIG[variant];
-  const Icon = cfg.Icon;
   return (
     <span
       data-testid={testId}
       data-demo={simulated ? "simulated" : undefined}
-      className="tabular-nums inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium leading-none whitespace-nowrap"
-      style={{
-        color: cfg.color,
-        backgroundColor: cfg.bg,
-        border: `1px solid ${cfg.border}`,
-      }}
+      className="tabular-nums inline-flex items-center gap-2 text-[14px] font-medium leading-[1.3] whitespace-nowrap"
+      style={{ color: onDark ? cfg.onDark : cfg.color }}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span aria-hidden="true" className="h-[9px] w-[9px] shrink-0 rounded-full bg-current" />
       <span>{label ?? cfg.defaultLabel}</span>
     </span>
   );

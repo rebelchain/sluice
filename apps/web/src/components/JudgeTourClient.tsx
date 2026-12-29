@@ -442,7 +442,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
 
       <div className="pt-6 text-center">
         <p className="sl-tag">
-          <span>Judge tour</span>
+          <span>Live demo</span>
           <span>No wallet needed</span>
         </p>
         <h1 className="mt-[18px] text-[42px] font-semibold leading-[1] tracking-[-0.04em] sm:text-[56px] lg:text-[68px]">

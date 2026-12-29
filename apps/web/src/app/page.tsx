@@ -142,7 +142,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "What is live on Testnet today vs. Roadmap?",
-    a: "Both Soroban Protocol 30 contracts, dual-oracle USDC/USD validation, clawback-enabled mockUSDY settlement, and the 4-stage zero-wallet Judge Tour (/judge) are 100% live on Stellar Testnet. Open-source LP Solver Bots, UI cancel_exit controls, and Mainnet RWA NAV feeds are next on our v2 Roadmap.",
+    a: "Both Soroban Protocol 30 contracts, dual-oracle USDC/USD validation, clawback-enabled mockUSDY settlement, and the 4-stage zero-wallet live demo (/judge) are 100% live on Stellar Testnet. Open-source LP Solver Bots, UI cancel_exit controls, and Mainnet RWA NAV feeds are next on our v2 Roadmap.",
   },
 ] as const;
 
@@ -189,7 +189,7 @@ export default async function HomePage() {
         <div className="sl-wrap relative">
           <p className="sl-tag">
             <span>Testnet</span>
-            <span>{DEMO_MODE ? "4 stages, no wallet needed" : "4 live stages, no wallet needed"}</span>
+            <span>{DEMO_MODE ? "4 stages, no wallet needed" : "Real transactions, no wallet needed"}</span>
           </p>
           <h1 className="t-display mt-[22px]">
             USDC in 5 seconds,
@@ -202,20 +202,11 @@ export default async function HomePage() {
           </p>
           <div className="mt-[30px] flex flex-wrap justify-center gap-3">
             <Link href="/judge" className="sluice-btn sl-btn sl-btn-primary">
-              Try the judge tour
+              Try the live demo
             </Link>
             <Link href="/app" className="sluice-btn sl-btn sl-btn-soft">
               Open exit desk
             </Link>
-          </div>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-            <StatusBadge
-              testId="home-protocol-status"
-              simulated={isCached}
-              variant={reserves.variant}
-              label={reserves.label}
-            />
-            {isCached && <StatusBadge variant="degraded" label={SIMULATED_LABEL} />}
           </div>
         </div>
       </section>
@@ -389,7 +380,7 @@ export default async function HomePage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="t-h3">Example vault</h3>
-              <StatusBadge variant="mismatch" label="Reserve mismatch" />
+              <StatusBadge onDark variant="mismatch" label="Reserve mismatch" />
             </div>
             <div className="mb-3 mt-11 flex justify-between" style={{ color: "var(--dark-muted)" }}>
               <span>Held</span>
@@ -427,9 +418,25 @@ export default async function HomePage() {
               holds with what it owes on every trade and refuses to move when it falls short.
               Anyone can then freeze it.
             </p>
-            <Link href="/stats" className="sluice-btn sl-btn sl-btn-soft mt-[26px]">
-              See the reserves
-            </Link>
+            <div className="mt-[22px] flex flex-wrap items-center gap-x-4 gap-y-1">
+              <StatusBadge
+                testId="home-protocol-status"
+                simulated={isCached}
+                variant={reserves.variant}
+                label={reserves.label}
+              />
+              {isCached && <StatusBadge variant="degraded" label={SIMULATED_LABEL} />}
+            </div>
+            <p data-demo={isCached ? "simulated" : undefined} className="tabular-nums mt-2 text-[16px]">
+              {isCached ? "Last known values: the vault holds " : "Right now the vault holds "}
+              <strong className="font-semibold">{formatStroops(snapshot.protocolState.actualRwaBalance, 2)}</strong>
+              {" and owes "}
+              <strong className="font-semibold">{formatStroops(snapshot.protocolState.recordedRwaBalance, 2)}</strong>
+              {" mockUSDY. "}
+              <Link href="/stats" className="inline-flex min-h-[44px] items-center underline underline-offset-[3px]">
+                Check the reserves
+              </Link>
+            </p>
           </div>
         </div>
       </section>

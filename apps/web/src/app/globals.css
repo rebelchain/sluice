@@ -54,6 +54,11 @@
   --status-frozen-bg: #F2DADA;
   --status-frozen-border: rgba(158, 42, 43, 0.36);
 
+  /* The same states on the dark panels */
+  --status-active-on-dark: #8FCBA5;
+  --status-degraded-on-dark: #E4B45C;
+  --status-frozen-on-dark: #F09A9A;
+
   /* Elevation */
   --shadow-deep: 0 20px 56px rgba(42, 33, 27, 0.12);
   --shadow-soft: 0 8px 24px rgba(42, 33, 27, 0.07);

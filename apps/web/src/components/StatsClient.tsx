@@ -211,7 +211,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
               color: "var(--action-ink)",
             }}
           >
-            Recover in Judge Tour
+            Recover in the live demo
           </Link>
         </div>
       )}
@@ -454,7 +454,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
             <span className="text-[12px]" style={{ color: "var(--ink-dim)" }}>
               No wallet connected? Connect above or test zero-wallet in{" "}
               <Link href="/judge" className="underline underline-offset-2 font-medium" style={{ color: "var(--ink)" }}>
-                /judge
+                the live demo
               </Link>
               .
             </span>

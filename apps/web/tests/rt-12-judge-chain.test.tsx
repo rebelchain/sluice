@@ -28,7 +28,7 @@ function expectScreen(tour: Tour, status: "Active" | "Frozen", actual: string, d
     status === "Frozen"
       ? "Protocol Frozen"
       : deficit === "0.00"
-        ? "Active — Reserves Verified"
+        ? "Reserves Verified"
         : "Reserve Mismatch";
   expect(tour.partText("judge-protocol-status")).toBe(badge);
   expect(tour.part("banner-protocol-frozen") !== "").toBe(status === "Frozen");

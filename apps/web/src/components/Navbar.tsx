@@ -25,8 +25,7 @@ function GitHubMark({ className }: { className?: string }) {
 
 const NAV_LINKS = [
   { href: "/", label: "Overview", testId: "nav-link-home" },
-  { href: "/app", label: "Exit Desk", testId: "nav-link-app" },
-  { href: "/judge", label: "Judge Tour", testId: "nav-link-judge" },
+  { href: "/app", label: "Exit desk", testId: "nav-link-app" },
   { href: "/stats", label: "Reserves", testId: "nav-link-stats" },
 ] as const;
 

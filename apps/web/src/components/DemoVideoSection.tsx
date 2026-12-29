@@ -11,7 +11,7 @@ const YOUTUBE_EMBED_URL = `https://www.youtube-nocookie.com/embed/${YOUTUBE_VIDE
 const CHAPTERS = [
   { time: "00:00", label: "Exit Trap (-10.3%)" },
   { time: "00:23", label: "1-Tx Dutch Auction" },
-  { time: "00:48", label: "Live /judge Stages" },
+  { time: "00:48", label: "Live demo stages" },
   { time: "01:14", label: "SAC Clawback Lock" },
 ] as const;
 

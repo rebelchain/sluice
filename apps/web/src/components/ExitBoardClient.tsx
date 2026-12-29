@@ -370,8 +370,8 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
       >
         <p className="text-[13px] leading-[1.5]" style={{ color: "var(--ink)" }}>
           <strong>No Testnet mockUSDY in your wallet?</strong> Test the full live 4-step protocol
-          flow with zero wallet on{" "}
-          <code className="font-mono text-[12px]">/judge</code>.
+          flow with zero wallet in the
+          live demo.
         </p>
         <Link
           href="/judge"
@@ -381,7 +381,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
             color: "var(--action-ink)",
           }}
         >
-          <span>Open Judge Tour</span>
+          <span>Open live demo</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </div>
