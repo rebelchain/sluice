@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/app/page.tsx b/apps/web/src/app/page.tsx
-index 22c522d..fda1274 100644
+index 34e2829..f79a3fd 100644
 --- a/apps/web/src/app/page.tsx
 +++ b/apps/web/src/app/page.tsx
-@@ -125,9 +125,10 @@ const FAQ_ITEMS = [
+@@ -129,9 +129,10 @@ const FAQ_ITEMS = [
    },
  ] as const;
  
@@ -12,5 +12,5 @@ index 22c522d..fda1274 100644
    const snapshot = readExitBoardSnapshot(6500);
 +  await snapshot;
    return (
-     <div>
+     <div data-lively>
        {/* 1. Hero */}

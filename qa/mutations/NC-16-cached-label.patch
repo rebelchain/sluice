@@ -1,13 +1,22 @@
-diff --git a/apps/web/src/app/page.tsx b/apps/web/src/app/page.tsx
-index 82dfc4f..7d5e03c 100644
---- a/apps/web/src/app/page.tsx
-+++ b/apps/web/src/app/page.tsx
-@@ -152,7 +152,7 @@ export default async function HomePage() {
-   const liveOracleUsd = snapshot.oraclePrice
-     ? formatUsdFromStroops(snapshot.oraclePrice.price, 5)
-     : "$0.99990";
--  const isCached = snapshot.dataSource === "simulated";
-+  const isCached = false;
-   const isPriceCached = isCached || snapshot.oraclePrice === null;
-   const sourcePrice = (raw: string | undefined) =>
-     raw ? formatUsdFromStroops(raw, 5) : "Unavailable";
+diff --git a/apps/web/src/components/HomeReadings.tsx b/apps/web/src/components/HomeReadings.tsx
+index 47548c9..94e39cb 100644
+--- a/apps/web/src/components/HomeReadings.tsx
++++ b/apps/web/src/components/HomeReadings.tsx
+@@ -39,7 +39,7 @@ export function DriftLimit(props: Reading) {
+ 
+ async function OracleReferenceValue({ snapshot }: Reading) {
+   const { oraclePrice, dataSource } = await snapshot;
+-  const cached = dataSource === "simulated" || oraclePrice === null;
++  const cached = oraclePrice === null;
+   return (
+     <>
+       <span
+@@ -66,7 +66,7 @@ export function OracleReference(props: Reading) {
+ async function VaultStatusValue({ snapshot }: Reading) {
+   const { protocolState, dataSource } = await snapshot;
+   const reserves = reserveStatus(protocolState);
+-  const cached = dataSource === "simulated";
++  const cached = false;
+   return (
+     <>
+       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
