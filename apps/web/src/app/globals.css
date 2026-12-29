@@ -58,6 +58,14 @@
   --shadow-deep: 0 20px 56px rgba(42, 33, 27, 0.12);
   --shadow-soft: 0 8px 24px rgba(42, 33, 27, 0.07);
   --shadow-nav: 0 12px 34px rgba(42, 33, 27, 0.1);
+
+  /* Room the fixed navbar takes at the top of every page */
+  --nav-space: 100px;
+}
+
+/* Demo mode adds a ribbon to the navbar. */
+body.sl-demo {
+  --nav-space: 126px;
 }
 
 @theme inline {

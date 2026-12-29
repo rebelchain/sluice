@@ -793,7 +793,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
           data-testid="app-auction-inspector"
           data-demo={isSimulated ? "simulated" : undefined}
           aria-label="Dutch Auction Inspector"
-          className="w-full flex-1 lg:sticky lg:top-[88px] lg:self-start"
+          className="w-full flex-1 lg:sticky lg:top-[calc(var(--nav-space)-12px)] lg:self-start"
         >
           <div
             key={mode === "open" ? "preview-open" : `order-${selectedOrder?.orderId ?? "none"}`}

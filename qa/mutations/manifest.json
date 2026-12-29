@@ -187,5 +187,19 @@
     "test": "cargo test -p price-adapter test_rejects_future_chainlink_timestamp",
     "invariant": "INV-1",
     "expect": "get_price did not reject a future Chainlink timestamp"
+  },
+  {
+    "id": "NC-28",
+    "patch": "NC-28-judge-running-stage-name.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-14-judge-running-stage.test.tsx -t 'names the running stage'",
+    "invariant": "INV-UI-4",
+    "expect": "to be 'Executing Stage 01 on Testnet"
+  },
+  {
+    "id": "NC-29",
+    "patch": "NC-29-judge-error-wrong-stage.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-14-judge-running-stage.test.tsx -t 'not on the one being looked at'",
+    "invariant": "INV-UI-4",
+    "expect": "not to contain 'Testnet rejected the clawback'"
   }
 ]

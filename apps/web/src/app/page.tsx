@@ -164,7 +164,7 @@ export default async function HomePage() {
   return (
     <div className="pb-4">
       {/* 1. Hero */}
-      <section className="relative -mt-[100px] overflow-hidden pb-4 pt-[150px] text-center lg:pb-[70px] lg:pt-[140px]">
+      <section className="relative -mt-[var(--nav-space)] overflow-hidden pb-4 pt-[calc(var(--nav-space)+50px)] text-center lg:pb-[70px] lg:pt-[calc(var(--nav-space)+40px)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
           {HANGERS.map((item) => (
             <div

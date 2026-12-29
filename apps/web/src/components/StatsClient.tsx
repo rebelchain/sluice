@@ -573,7 +573,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
                   <button
                     type="button"
                     onClick={() => void handleCopy(entry.id)}
-                    aria-label={`Copy ${entry.name} contract ID`}
+                    aria-label={isCopied ? `Copied ${entry.name} contract ID` : `Copy ID of ${entry.name}`}
                     className="sluice-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium cursor-pointer"
                     style={{
                       backgroundColor: "var(--canvas)",
@@ -658,7 +658,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
                         <button
                           type="button"
                           onClick={() => void handleCopy(entry.id)}
-                          aria-label={`Copy ${entry.name} contract ID`}
+                          aria-label={`${isCopied ? "Copied" : "Copy"} ${entry.name} contract ID`}
                           className="sluice-btn inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 text-[12px] font-medium cursor-pointer"
                           style={{
                             backgroundColor: "var(--canvas)",

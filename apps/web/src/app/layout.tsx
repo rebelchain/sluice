@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { DEMO_MODE, SIMULATED_LABEL } from "@/demo/seed";
+import { DEMO_MODE } from "@/demo/seed";
 import { Navbar } from "@/components/Navbar";
-import { StatusBadge } from "@/components/StatusBadge";
 import { WalletProvider } from "@/components/WalletProvider";
 
 const interTight = Inter_Tight({
@@ -37,16 +36,10 @@ export default function RootLayout({
       data-theme="light"
       className={`${interTight.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen">
+      <body className={`min-h-screen ${DEMO_MODE ? "sl-demo" : ""}`}>
         <WalletProvider>
           <Navbar />
-          <main className="pt-[100px] pb-16">{children}</main>
-          {DEMO_MODE && (
-            // Fixed, so that the label is in every screenshot at every scroll position.
-            <aside aria-label="Demo mode" className="pointer-events-none fixed bottom-4 left-4 z-50">
-              <StatusBadge variant="degraded" label={SIMULATED_LABEL} testId="demo-mode-label" />
-            </aside>
-          )}
+          <main className="pt-[var(--nav-space)] pb-16">{children}</main>
         </WalletProvider>
       </body>
     </html>

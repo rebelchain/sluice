@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ArrowUpRight, LogOut, Menu, X } from "lucide-react";
 import { useWallet } from "./WalletProvider";
 import { truncateAddress } from "@/lib/format";
+import { DEMO_MODE, SIMULATED_LABEL } from "@/demo/seed";
 
 const GITHUB_REPO_URL = "https://github.com/rebelchain/sluice";
 
@@ -42,9 +43,10 @@ export function Navbar() {
       <nav
         data-testid="nav-pill"
         aria-label="Primary navigation"
-        className="pointer-events-auto mx-auto flex w-full items-center justify-between gap-2 rounded-[18px] p-2 pl-3 lg:w-max lg:max-w-full lg:gap-5"
+        className="pointer-events-auto mx-auto w-full overflow-hidden rounded-[18px] lg:w-max lg:max-w-full"
         style={{ backgroundColor: "var(--nav-bg)", boxShadow: "var(--shadow-nav)" }}
       >
+        <div className="flex items-center justify-between gap-2 p-2 pl-3 lg:gap-5">
         <Link
           href="/"
           className="flex min-h-[44px] items-center gap-2 whitespace-nowrap text-[17px] font-semibold tracking-[-0.02em]"
@@ -136,6 +138,17 @@ export function Navbar() {
             {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
+        </div>
+        {DEMO_MODE && (
+          // Part of the fixed navbar, so that the label is in every screenshot and covers no content.
+          <p
+            data-testid="demo-mode-label"
+            className="px-3 py-1 text-center text-[12px] font-medium leading-[18px]"
+            style={{ background: "var(--status-degraded-bg)", color: "var(--status-degraded)" }}
+          >
+            {SIMULATED_LABEL}
+          </p>
+        )}
       </nav>
 
       {drawerOpen && (

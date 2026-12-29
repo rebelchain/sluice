@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import {
   AlertTriangle,
   Check,
+  ChevronDown,
   Copy,
   ExternalLink,
   Loader2,
@@ -231,7 +232,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
   const [selectedStage, setSelectedStage] = useState<JudgeScenario>("fill_exit");
   const [runningStage, setRunningStage] = useState<JudgeScenario | null>(null);
   const [results, setResults] = useState<Partial<Record<JudgeScenario, JudgeRunResult>>>({});
-  const [runError, setRunError] = useState<string | null>(null);
+  const [runErrors, setRunErrors] = useState<Partial<Record<JudgeScenario, string>>>({});
   const [refreshing, setRefreshing] = useState(false);
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
 
@@ -265,7 +266,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
     async (stage: StageSpec) => {
       if (runningStage !== null) return;
       setSelectedStage(stage.id);
-      setRunError(null);
+      setRunErrors((prev) => ({ ...prev, [stage.id]: undefined }));
       const showSimulated = (reason: string) => {
         const simResult = buildSimulatedFallback(stage, shownState, reason);
         setResults((prev) => ({ ...prev, [stage.id]: simResult }));
@@ -314,7 +315,8 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
           return;
         }
 
-        setRunError(payload.error ?? `Stage ${stage.index} failed with HTTP ${res.status}`);
+        const failure = payload.error ?? `Stage ${stage.index} failed with HTTP ${res.status}`;
+        setRunErrors((prev) => ({ ...prev, [stage.id]: failure }));
       } catch (err) {
         showSimulated(err instanceof Error ? err.message : "Network timeout");
       } finally {
@@ -327,6 +329,9 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
   const activeStageSpec =
     STAGES.find((s) => s.id === selectedStage) ?? STAGES[0];
   const activeResult = results[selectedStage];
+  const runError = runErrors[selectedStage];
+  // The stage the spinner belongs to, which need not be the one on screen.
+  const runningSpec = STAGES.find((s) => s.id === runningStage);
   const isFrozen = shownState.status === "Frozen";
   const reserves = reserveStatus(shownState);
   const isSimulated = shownState.dataSource === "simulated";
@@ -369,9 +374,10 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
     : [];
 
   const details = (
-    <details className="mt-5">
-      <summary className="flex min-h-[44px] cursor-pointer items-center text-[15px] font-medium">
+    <details className="group mt-3">
+      <summary className="flex min-h-[44px] w-fit cursor-pointer list-none items-center gap-2 rounded-[12px] text-[15px] font-medium [&::-webkit-details-marker]:hidden">
         Technical details
+        <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
       </summary>
       <div className="sl-inner space-y-4 text-[14px]">
         <ul className="list-disc space-y-1 pl-5" style={{ color: "var(--ink-secondary)" }}>
@@ -462,10 +468,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                     type="button"
                     data-testid={`judge-stage-${stage.index}`}
                     aria-current={isSelected ? "step" : undefined}
-                    onClick={() => {
-                      setSelectedStage(stage.id);
-                      setRunError(null);
-                    }}
+                    onClick={() => setSelectedStage(stage.id)}
                     className="sluice-btn flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-3.5 rounded-[20px] p-2.5 text-left sm:justify-start sm:px-5 sm:py-4"
                     style={{
                       background: isSelected ? "var(--nav-bg)" : "transparent",
@@ -623,12 +626,12 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
             </p>
           )}
 
+          <div
+            data-testid={activeResult ? "judge-result" : undefined}
+            data-demo={activeResult?.mode === "simulated" ? "simulated" : undefined}
+          >
           {activeResult && (
-            <div
-              data-testid="judge-result"
-              data-demo={activeResult.mode === "simulated" ? "simulated" : undefined}
-              className="space-y-3"
-            >
+            <div className="space-y-3">
               <StatusBadge
                 variant={activeResult.mode === "live" ? "active" : "degraded"}
                 label={
@@ -680,7 +683,6 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                   )}
                 </div>
               ))}
-              {details}
             </div>
           )}
 
@@ -695,8 +697,8 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
               >
                 {runningStage !== null && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 <span>
-                  {runningStage !== null
-                    ? `Executing Stage ${activeStageSpec.index} on Testnet…`
+                  {runningSpec
+                    ? `Executing Stage ${runningSpec.index} on Testnet…`
                     : primaryStage !== activeStageSpec
                       ? `${primaryStage.nextLabel}${DEMO_MODE ? " (Simulated)" : ""}`
                       : DEMO_MODE
@@ -721,7 +723,8 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
             )}
           </div>
 
-          {!activeResult && details}
+          {details}
+          </div>
         </section>
       </div>
     </div>
