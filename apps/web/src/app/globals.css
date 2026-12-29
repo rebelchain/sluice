@@ -705,6 +705,7 @@ body {
 .sl-line { display: block; overflow: hidden; margin: 0 -0.06em -0.14em; padding: 0 0.06em 0.14em; }
 .sl-line > span { display: block; }
 .sl-hang { transform-origin: 50% 0; }
+.sl-fill { width: 100%; }
 .sl-footer { overflow: clip; }
 .sl-progress {
   position: absolute;
@@ -738,6 +739,9 @@ body {
     [data-testid="nav-pill"][data-compact] { scale: 0.93; box-shadow: var(--shadow-deep); }
   }
 
+  /* A bar moves smoothly to its new value once a stage of the live demo is done. */
+  .sl-fill { transition: transform 900ms var(--ease-out-long); }
+
   /* Hover */
   .sluice-btn.sl-btn {
     transition: translate 300ms var(--ease-out-long), box-shadow 300ms, opacity 180ms,
@@ -745,7 +749,7 @@ body {
   }
   [data-lift] { transition: translate 400ms var(--ease-out-long), box-shadow 400ms; }
   @media (hover: hover) {
-    .sl-btn:hover:not(:disabled, [data-mv]) { translate: 0 -3px; box-shadow: 0 10px 22px rgba(42, 33, 27, 0.18); }
+    [data-lively] .sl-btn:hover:not(:disabled, [data-mv]) { translate: 0 -3px; box-shadow: 0 10px 22px rgba(42, 33, 27, 0.18); }
     [data-lift]:hover:not([data-mv]) { translate: 0 -8px; box-shadow: var(--shadow-deep); }
   }
 

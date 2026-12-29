@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 import {
   AlertTriangle,
   Check,
@@ -23,9 +23,16 @@ import {
 } from "@/lib/stellar";
 import { formatStroops, truncateAddress } from "@/lib/format";
 import { reserveStatus } from "@/lib/reserve";
+import { Lines } from "./Lines";
 import { StatusBadge } from "./StatusBadge";
 
 type JudgeScenario = "fill_exit" | "clawback" | "reconcile" | "resume";
+
+/** Delay of an element that enters as the page opens. */
+const after = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+
+/** A full bar slid out to the left, so that it moves by transform and keeps its round end. */
+const filled = (pct: number) => `translateX(${pct - 100}%)`;
 
 interface JudgeStepResult {
   action: string;
@@ -419,7 +426,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
   );
 
   return (
-    <div className="sl-wrap pb-4">
+    <div className="sl-wrap pb-4" data-lively>
       {/* Global Frozen Banner */}
       {isFrozen && (
         <div
@@ -441,23 +448,21 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
       )}
 
       <div className="pt-6 text-center">
-        <p className="sl-tag">
+        <p className="sl-tag sl-enter" style={after(100)}>
           <span>Live demo</span>
           <span>No wallet needed</span>
         </p>
-        <h1 className="mt-[18px] text-[42px] font-semibold leading-[1] tracking-[-0.04em] sm:text-[56px] lg:text-[68px]">
-          Break the vault.
-          <br />
-          <span className="t-accent">Watch it lock.</span>
+        <h1 className="sl-enter-lines mt-[18px] text-[42px] font-semibold leading-[1] tracking-[-0.04em] sm:text-[56px] lg:text-[68px]">
+          <Lines lines={["Break the vault.", <span key="accent" className="t-accent">Watch it lock.</span>]} delays={[150, 270]} />
         </h1>
-        <p className="t-lead mt-3.5">
+        <p className="t-lead sl-enter mt-3.5" style={after(420)}>
           Four stages on Stellar Testnet.{DEMO_MODE ? "" : " Each one is a real transaction."}
         </p>
       </div>
 
       <div className="mt-7 grid items-start gap-5 lg:mt-11 lg:grid-cols-[330px_minmax(0,1fr)]">
         {/* Left: the four stages */}
-        <div className="space-y-3">
+        <div className="sl-enter space-y-3" style={after(540)}>
           <ol className="grid grid-cols-4 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
             {STAGES.map((stage, idx) => {
               const isSelected = selectedStage === stage.id;
@@ -513,8 +518,8 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
             </p>
             <div className="h-1 overflow-hidden rounded-full" style={{ background: "var(--soft)" }}>
               <div
-                className="sluice-progress-fill h-full"
-                style={{ width: `${progressPct}%`, background: "var(--accent)" }}
+                className="sl-fill h-full"
+                style={{ transform: filled(progressPct), background: "var(--accent)" }}
               />
             </div>
             <button
@@ -531,7 +536,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
         </div>
 
         {/* Right: the selected stage */}
-        <section aria-label="Selected stage" className="sl-card min-w-0 sm:p-8 lg:rounded-[32px]">
+        <section aria-label="Selected stage" style={after(660)} className="sl-card sl-enter min-w-0 sm:p-8 lg:rounded-[32px]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-[30px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[40px]">
@@ -595,8 +600,8 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
               style={{ background: deficit > 0n ? "var(--status-frozen-bg)" : "var(--canvas)" }}
             >
               <div
-                className="sluice-progress-fill h-full rounded-full"
-                style={{ width: `${heldPct}%`, background: "var(--ink)" }}
+                className="sl-fill h-full rounded-full"
+                style={{ transform: filled(heldPct), background: "var(--ink)" }}
               />
             </div>
           </div>

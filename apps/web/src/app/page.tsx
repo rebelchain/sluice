@@ -133,7 +133,7 @@ export default function HomePage() {
   // Started once and not awaited here: only the parts that show a reading wait for it.
   const snapshot = readExitBoardSnapshot(6500);
   return (
-    <div>
+    <div data-lively>
       {/* 1. Hero */}
       <section className="relative -mt-[var(--nav-space)] overflow-hidden pb-4 pt-[calc(var(--nav-space)+50px)] text-center lg:pb-[70px] lg:pt-[calc(var(--nav-space)+40px)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden lg:block">
