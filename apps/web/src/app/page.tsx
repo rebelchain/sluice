@@ -360,7 +360,7 @@ export default async function HomePage() {
               {" and owes "}
               <strong className="font-semibold">{formatStroops(snapshot.protocolState.recordedRwaBalance, 2)}</strong>
               {" mockUSDY. "}
-              <Link href="/stats" className="inline-flex min-h-[44px] items-center underline underline-offset-[3px]">
+              <Link href="/stats" className="py-[13px] underline underline-offset-[3px]">
                 Check the reserves
               </Link>
             </p>
