@@ -114,7 +114,7 @@ export function ExitSimulator() {
           value={usdyAmount}
           onChange={(e) => setUsdyAmount(Number(e.target.value))}
           aria-label="Exit amount in USDY"
-          className="w-full h-2 rounded-full cursor-pointer accent-[#A86240]"
+          className="h-11 w-full cursor-pointer accent-[#A86240]"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2">

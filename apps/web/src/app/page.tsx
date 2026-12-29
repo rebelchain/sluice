@@ -459,7 +459,6 @@ export default async function HomePage() {
                     href={`${EXPLORER_BASE}/tx/${tx.hash}`}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label={`${tx.title}: open transaction in Stellar Expert`}
                     className="flex min-h-[60px] items-center justify-between gap-3 py-2.5"
                   >
                     <span>
@@ -469,6 +468,7 @@ export default async function HomePage() {
                       </span>
                     </span>
                     <StatusBadge variant="filled" label="Confirmed" />
+                    <span className="sr-only">Opens Stellar Expert</span>
                   </a>
                 </li>
               ))}

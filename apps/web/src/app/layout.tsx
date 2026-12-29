@@ -43,9 +43,9 @@ export default function RootLayout({
           <main className="pt-[100px] pb-16">{children}</main>
           {DEMO_MODE && (
             // Fixed, so that the label is in every screenshot at every scroll position.
-            <div className="pointer-events-none fixed bottom-4 left-4 z-50">
+            <aside aria-label="Demo mode" className="pointer-events-none fixed bottom-4 left-4 z-50">
               <StatusBadge variant="degraded" label={SIMULATED_LABEL} testId="demo-mode-label" />
-            </div>
+            </aside>
           )}
         </WalletProvider>
       </body>
