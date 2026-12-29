@@ -26,3 +26,7 @@ All visual brand marks, token icons, and protocol logos bundled under `apps/web/
 | `public/protocols/chainlink.svg` | Chainlink Data Feeds | SVG (`1:1` hexagon mark) | Official Chainlink hexagon mark extracted from `Chainlink-Logo-Blue.svg` | Chainlink brand guidelines |
 | `public/protocols/reflector.png` | Reflector SEP-40 Oracle | PNG (`128x128`) | `https://avatars.githubusercontent.com/u/133155245?v=4` | Reflector Oracle organization mark |
 | `public/protocols/aquarius.png` | Aquarius Stellar AMM | PNG (`128x128`) | `https://aqua.network/assets/img/aqua-logo.png` | Aquarius Network brand mark (benchmark comparison reference) |
+
+## Layout reference
+
+The layout of the landing page, the navbar and `/judge` is inspired by the Saro website template for Framer by Viyako Design. None of its code, photos, logos or icons is used: the components are written for this repository and the images are the ones listed above.

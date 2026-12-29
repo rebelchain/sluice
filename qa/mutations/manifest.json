@@ -137,14 +137,14 @@
     "patch": "NC-20-judge-stages-not-chained.patch",
     "test": "cd apps/web && npx vitest run tests/rt-12-judge-chain.test.tsx -t 'walks 01 to 04'",
     "invariant": "INV-UI-3",
-    "expect": "to be 'Status Active Actual Vault 8.00"
+    "expect": "to be 'Status Active Vault holds 10.00 \u2192 8.0"
   },
   {
     "id": "NC-21",
     "patch": "NC-21-judge-freeze-without-deficit.patch",
     "test": "cd apps/web && npx vitest run tests/rt-12-judge-chain.test.tsx -t 'nothing is short'",
     "invariant": "INV-UI-3",
-    "expect": "to be 'Status Active Actual Vault 10.00"
+    "expect": "to be 'Status Active Vault holds 10.00"
   },
   {
     "id": "NC-22",
