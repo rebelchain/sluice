@@ -67,8 +67,14 @@ export async function openJudgeTour(store: HookStore) {
     text: () => visibleText(html()),
     part: (testId: string) => elementByTestId(html(), testId),
     partText: (testId: string) => visibleText(elementByTestId(html(), testId)).trim(),
-    run: (stage: "01" | "02" | "03" | "04") =>
-      press((el) => el.props["data-testid"] === `judge-run-btn-${stage}`),
+    run: async (stage: "01" | "02" | "03" | "04") => {
+      const runButton = (el: ReactElement<Props>) => el.props["data-testid"] === `judge-run-btn-${stage}`;
+      // Only the selected stage and the one after it have a button; otherwise select first.
+      if (!find(tree(), runButton)) {
+        await press((el) => el.props["data-testid"] === `judge-stage-${stage}`);
+      }
+      await press(runButton);
+    },
     sync: () =>
       press((el) => el.type === "button" && renderToStaticMarkup(el).includes("Sync Live State")),
   };

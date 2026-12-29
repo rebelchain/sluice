@@ -1,15 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import {
   AlertTriangle,
   Check,
-  CheckCircle2,
   Copy,
   ExternalLink,
   Loader2,
   OctagonAlert,
-  Play,
   RefreshCw,
 } from "lucide-react";
 import { DEMO_MODE, DEMO_REASON, SIMULATED_LABEL } from "@/demo/seed";
@@ -24,7 +23,6 @@ import {
 import { formatStroops, truncateAddress } from "@/lib/format";
 import { reserveStatus } from "@/lib/reserve";
 import { StatusBadge } from "./StatusBadge";
-import { TokenIcon, type AssetKey } from "./TokenIcon";
 
 type JudgeScenario = "fill_exit" | "clawback" | "reconcile" | "resume";
 
@@ -49,6 +47,8 @@ interface JudgeCompactState {
 /** What the page shows, and whether those values came from Testnet. */
 interface JudgeShownState extends JudgeCompactState {
   dataSource: DataSourceLabel;
+  /** The stage that produced these values; unset after a read of the chain. */
+  fromStage?: JudgeScenario;
 }
 
 interface JudgeRunResult {
@@ -64,8 +64,10 @@ interface JudgeRunResult {
 interface StageSpec {
   id: JudgeScenario;
   index: string;
-  asset: AssetKey;
   title: string;
+  short: string;
+  /** Label of the button that moves on to this stage. */
+  nextLabel: string;
   methodTag: string;
   subtitle: string;
   checklist: string[];
@@ -76,8 +78,9 @@ const STAGES: StageSpec[] = [
   {
     id: "fill_exit",
     index: "01",
-    asset: "usdc",
-    title: "Instant Exit",
+    title: "Instant exit",
+    short: "Buyer pays, seller gets USDC",
+    nextLabel: "",
     methodTag: "fill_exit()",
     subtitle:
       "1 atomic transaction: buyer sends USDC directly to seller while contract USDC balance stays $0.",
@@ -91,8 +94,9 @@ const STAGES: StageSpec[] = [
   {
     id: "clawback",
     index: "02",
-    asset: "usdy",
-    title: "Issuer Pulls Back Asset",
+    title: "Issuer pulls back",
+    short: "2.00 mockUSDY leaves the vault",
+    nextLabel: "Next: issuer pulls back",
     methodTag: "SAC clawback",
     subtitle:
       "Simulates forced Layer-1 removal of 2.0000 mockUSDY directly from the contract vault.",
@@ -106,8 +110,9 @@ const STAGES: StageSpec[] = [
   {
     id: "reconcile",
     index: "03",
-    asset: "sluice",
-    title: "Auto-Freeze Safety Lock",
+    title: "Safety lock",
+    short: "Anyone freezes the protocol",
+    nextLabel: "Next: lock the vault",
     methodTag: "reconcile_and_trip()",
     subtitle:
       "Locks the protocol in 1 block and proves new exits are rejected with ProtocolFrozen (#2).",
@@ -121,8 +126,9 @@ const STAGES: StageSpec[] = [
   {
     id: "resume",
     index: "04",
-    asset: "stellar",
-    title: "Cover Deficit & Reopen",
+    title: "Cover and reopen",
+    short: "Only at 100% of what is owed",
+    nextLabel: "Next: cover and reopen",
     methodTag: "resume_after_reconciliation()",
     subtitle:
       "Protocol can only reopen after Actual Vault Balance returns to 100% of Owed to Sellers.",
@@ -192,6 +198,28 @@ function buildSimulatedFallback(
   };
 }
 
+/** One plain sentence about what the stage did, from its own before and after values. */
+function explain(result: JudgeRunResult, lockPending: boolean): string {
+  const { scenario, beforeState, afterState } = result;
+  if (scenario === "fill_exit") {
+    return "The buyer pays USDC straight to the seller and receives the escrowed mockUSDY in one transaction.";
+  }
+  if (scenario === "clawback") {
+    const taken = BigInt(beforeState.actualRwaBalance) - BigInt(afterState.actualRwaBalance);
+    return `The issuer took ${formatStroops(taken > 0n ? taken : 0n, 2)} mockUSDY straight from the vault. The contract was not called, so the protocol still said ${afterState.status}.${
+      lockPending && afterState.status === "Active" ? " The next stage locks it." : ""
+    }`;
+  }
+  if (scenario === "reconcile") {
+    return afterState.status === "Frozen"
+      ? "The protocol is Frozen. New exits are rejected with ProtocolFrozen (#2)."
+      : "Nothing is missing, so the protocol stays Active.";
+  }
+  return afterState.status === "Active" && BigInt(afterState.deficit) === 0n
+    ? "The vault holds what it owes again and the protocol is Active."
+    : `The protocol is ${afterState.status}.`;
+}
+
 interface JudgeTourClientProps {
   initialSnapshot: ExitBoardSnapshot;
 }
@@ -241,7 +269,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
       const showSimulated = (reason: string) => {
         const simResult = buildSimulatedFallback(stage, shownState, reason);
         setResults((prev) => ({ ...prev, [stage.id]: simResult }));
-        setShownState({ ...simResult.afterState, dataSource: "simulated" });
+        setShownState({ ...simResult.afterState, dataSource: "simulated", fromStage: stage.id });
       };
       if (DEMO_MODE) {
         showSimulated(DEMO_REASON);
@@ -277,7 +305,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
             durationMs: payload.durationMs ?? 0,
           };
           setResults((prev) => ({ ...prev, [stage.id]: result }));
-          setShownState({ ...payload.afterState, dataSource: "live" });
+          setShownState({ ...payload.afterState, dataSource: "live", fromStage: stage.id });
           return;
         }
 
@@ -303,576 +331,397 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
   const reserves = reserveStatus(shownState);
   const isSimulated = shownState.dataSource === "simulated";
 
+  // One primary button: it runs the selected stage, and once that has a result, the next one.
+  const nextStage = STAGES[STAGES.indexOf(activeStageSpec) + 1];
+  const primaryStage = activeResult && !isBusy ? nextStage : activeStageSpec;
+
+  const owed = BigInt(shownState.recordedRwaBalance);
+  const vault = BigInt(shownState.actualRwaBalance);
+  const deficit = BigInt(shownState.deficit);
+  const heldPct = owed > 0n ? Math.min(100, Number((vault * 1000n) / owed) / 10) : 100;
+  // "10.00 → 8.00" only while the value on screen is the one the selected stage left.
+  const vaultBefore =
+    activeResult &&
+    shownState.fromStage === selectedStage &&
+    activeResult.beforeState.actualRwaBalance !== activeResult.afterState.actualRwaBalance
+      ? activeResult.beforeState.actualRwaBalance
+      : null;
+
+  const diffRows = activeResult
+    ? [
+        {
+          label: "Protocol Status",
+          field: "status",
+          value: `${activeResult.beforeState.status} → ${activeResult.afterState.status}`,
+        },
+        ...(
+          [
+            ["Actual Vault Balance", "actual_rwa_balance", "actualRwaBalance"],
+            ["Owed to Sellers", "recorded_rwa_balance", "recordedRwaBalance"],
+            ["Recorded Deficit", "deficit", "deficit"],
+          ] as const
+        ).map(([label, field, key]) => ({
+          label,
+          field,
+          value: `${formatStroops(activeResult.beforeState[key], 4)} → ${formatStroops(activeResult.afterState[key], 4)} mockUSDY`,
+        })),
+      ]
+    : [];
+
+  const details = (
+    <details className="mt-5">
+      <summary className="flex min-h-[44px] cursor-pointer items-center text-[15px] font-medium">
+        Technical details
+      </summary>
+      <div className="sl-inner space-y-4 text-[14px]">
+        <ul className="list-disc space-y-1 pl-5" style={{ color: "var(--ink-secondary)" }}>
+          {activeStageSpec.checklist.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        {activeResult && (
+          <>
+            {activeResult.mode === "simulated" && (
+              <p style={{ color: "var(--status-degraded)" }}>
+                <strong>{SIMULATED_LABEL}:</strong> {activeResult.simulatedReason}
+              </p>
+            )}
+            <div>
+              <p className="font-medium">On-Chain State Diff (Before → After)</p>
+              {diffRows.map((row) => (
+                <p
+                  key={row.field}
+                  className="tabular-nums flex flex-wrap justify-between gap-x-3 border-b py-1.5"
+                  style={{ borderColor: "var(--line-subtle)" }}
+                >
+                  <span style={{ color: "var(--ink-secondary)" }}>
+                    {row.label} <code className="font-mono text-[11px]">{row.field}</code>
+                  </span>
+                  <span className="font-medium">{row.value}</span>
+                </p>
+              ))}
+            </div>
+            {activeResult.steps.map((step, idx) => (
+              <p key={`${step.action}-${idx}`} className="[overflow-wrap:anywhere]" style={{ color: "var(--ink-secondary)" }}>
+                <strong style={{ color: "var(--ink)" }}>{step.actor}:</strong> {step.detail}
+              </p>
+            ))}
+          </>
+        )}
+      </div>
+    </details>
+  );
+
   return (
-    <div className="sluice-container space-y-6">
+    <div className="sl-wrap pb-4">
       {/* Global Frozen Banner */}
       {isFrozen && (
         <div
           data-testid="banner-protocol-frozen"
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] px-4 py-3.5 sm:px-5"
-          style={{
-            backgroundColor: "var(--status-frozen-bg)",
-            border: "1px solid var(--status-frozen-border)",
-            color: "var(--status-frozen)",
-          }}
+          className="flex items-start gap-3 rounded-[18px] px-4 py-3.5 sm:px-5"
+          style={{ backgroundColor: "var(--status-frozen-bg)", color: "var(--status-frozen)" }}
         >
-          <div className="flex items-start gap-3">
-            <OctagonAlert className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <p className="text-[14px] font-medium">
-                Protocol Frozen — Clawback Deficit Detected
-              </p>
-              <p className="tabular-nums mt-0.5 text-[13px]">
-                {isSimulated ? `${SIMULATED_LABEL} deficit:` : "On-chain deficit:"}{" "}
-                <strong>{formatStroops(shownState.deficit, 4)} mockUSDY</strong>. Run Stage{" "}
-                <strong>04</strong> below to replenish reserves and restore Active status.
-              </p>
-            </div>
+          <OctagonAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="text-[15px] font-medium">Protocol Frozen — Clawback Deficit Detected</p>
+            <p className="tabular-nums mt-0.5 text-[14px]">
+              {isSimulated ? `${SIMULATED_LABEL} deficit:` : "On-chain deficit:"}{" "}
+              <strong>{formatStroops(shownState.deficit, 4)} mockUSDY</strong>. Run Stage{" "}
+              <strong>04</strong> below to replenish reserves and restore Active status.
+            </p>
           </div>
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4 pt-2">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">One-Click Live Testnet Tour · Zero Wallet Required</span>
-          </div>
-          <h1 className="mt-2.5 text-[clamp(1.75rem,3vw,2.5rem)] leading-[1.08] tracking-[-0.025em]">
-            <span className="font-light" style={{ color: "var(--ink-dim)" }}>
-              Verify every contract invariant.{" "}
-            </span>
-            <span className="font-medium" style={{ color: "var(--ink)" }}>
-              4 live Soroban Testnet stages.
-            </span>
-          </h1>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <StatusBadge
-            testId="judge-protocol-status"
-            simulated={isSimulated}
-            variant={reserves.variant}
-            label={reserves.label}
-          />
-          {isSimulated && <StatusBadge variant="degraded" label={SIMULATED_LABEL} />}
-          <button
-            type="button"
-            onClick={() => void handleRefreshState()}
-            hidden={DEMO_MODE}
-            disabled={refreshing || isBusy}
-            className="sluice-btn inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[12px] font-medium cursor-pointer disabled:opacity-60"
-            style={{
-              backgroundColor: "var(--surface)",
-              color: "var(--ink)",
-              border: "1px solid var(--line-strong)",
-            }}
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
-              aria-hidden="true"
-            />
-            <span>{refreshing ? "Syncing…" : "Sync Live State"}</span>
-          </button>
-        </div>
+      <div className="pt-6 text-center">
+        <p className="sl-tag">
+          <span>Judge tour</span>
+          <span>No wallet needed</span>
+        </p>
+        <h1 className="mt-[18px] text-[42px] font-semibold leading-[1] tracking-[-0.04em] sm:text-[56px] lg:text-[68px]">
+          Break the vault.
+          <br />
+          <span className="t-accent">Watch it lock.</span>
+        </h1>
+        <p className="t-lead mt-3.5">
+          Four stages on Stellar Testnet.{DEMO_MODE ? "" : " Each one is a real transaction."}
+        </p>
       </div>
 
-      {/* Tour 2px Terracotta Progress Strip */}
-      <div
-        className="rounded-[12px] p-4 sm:px-5"
-        style={{
-          backgroundColor: "var(--surface)",
-          border: "1px solid var(--line)",
-        }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] mb-2">
-          <span className="sluice-eyebrow">Live Tour Verification Progress</span>
-          <span className="tabular-nums font-medium" style={{ color: "var(--ink)" }}>
-            {completedCount} / {STAGES.length} stages executed this session
-          </span>
-        </div>
-        <div
-          className="h-[2px] w-full overflow-hidden rounded-full"
-          style={{ backgroundColor: "var(--line-subtle)" }}
-        >
-          <div
-            className="sluice-progress-fill h-full"
-            style={{
-              width: `${progressPct}%`,
-              backgroundColor: "var(--accent)",
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Interactive 2-Column Stage-and-Preview Split */}
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        {/* Left Column: 01-04 Stages */}
-        <section className="w-full lg:w-[440px] shrink-0 space-y-3">
-          {STAGES.map((stage) => {
-            const isSelected = selectedStage === stage.id;
-            const isRunning = runningStage === stage.id;
-            const stageResult = results[stage.id];
-
-            return (
-              <div
-                key={stage.id}
-                data-testid={`judge-stage-${stage.index}`}
-                onClick={() => setSelectedStage(stage.id)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSelectedStage(stage.id);
-                  }
-                }}
-                className="sluice-btn rounded-[12px] p-4 sm:p-5 cursor-pointer space-y-3"
-                style={{
-                  backgroundColor: "var(--surface)",
-                  border: isSelected
-                    ? "1px solid var(--accent)"
-                    : "1px solid var(--line)",
-                  boxShadow: isSelected ? "var(--shadow-deep)" : "none",
-                }}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="tabular-nums inline-flex h-6 min-w-[26px] items-center justify-center rounded-[3px] px-1.5 text-[12px] font-semibold shrink-0"
-                      style={{
-                        backgroundColor: "var(--accent-text)",
-                        color: "var(--accent-ink)",
-                      }}
-                    >
-                      {stage.index}
-                    </span>
-                    <TokenIcon asset={stage.asset} size="sm" />
-                    <div>
-                      <h2
-                        className="text-[16px] font-medium leading-[1.2] tracking-[-0.015em]"
-                        style={{ color: "var(--ink)" }}
-                      >
-                        {stage.title}
-                      </h2>
-                      <p className="font-mono text-[11px] mt-0.5" style={{ color: "var(--ink-dim)" }}>
-                        {stage.methodTag}
-                      </p>
-                    </div>
-                  </div>
-
-                  {stageResult && (
-                    <StatusBadge
-                      variant={stageResult.mode === "live" ? "active" : "degraded"}
-                      label={stageResult.mode === "live" ? "Verified Live" : "Simulated"}
-                    />
-                  )}
-                </div>
-
-                <p className="text-[13px] leading-[1.55]" style={{ color: "var(--ink-secondary)" }}>
-                  {stage.subtitle}
-                </p>
-
-                <ul className="space-y-1.5">
-                  {stage.checklist.map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-start gap-2.5 text-[12px] leading-[1.45]"
-                      style={{ color: "var(--ink-dim)" }}
-                    >
-                      <span
-                        className="mt-[7px] inline-block h-[1px] w-[14px] shrink-0"
-                        style={{ backgroundColor: "var(--accent)" }}
-                        aria-hidden="true"
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="pt-1">
+      <div className="mt-7 grid items-start gap-5 lg:mt-11 lg:grid-cols-[330px_minmax(0,1fr)]">
+        {/* Left: the four stages */}
+        <div className="space-y-3">
+          <ol className="grid grid-cols-4 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
+            {STAGES.map((stage, idx) => {
+              const isSelected = selectedStage === stage.id;
+              const stageResult = results[stage.id];
+              return (
+                <li key={stage.id} className="flex">
                   <button
                     type="button"
-                    data-testid={`judge-run-btn-${stage.index}`}
-                    disabled={isBusy}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleRunStage(stage);
+                    data-testid={`judge-stage-${stage.index}`}
+                    aria-current={isSelected ? "step" : undefined}
+                    onClick={() => {
+                      setSelectedStage(stage.id);
+                      setRunError(null);
                     }}
-                    className="sluice-btn inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-[13px] font-medium cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="sluice-btn flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-3.5 rounded-[20px] p-2.5 text-left sm:justify-start sm:px-5 sm:py-4"
                     style={{
-                      backgroundColor: "var(--action-bg)",
-                      color: "var(--action-ink)",
+                      background: isSelected ? "var(--nav-bg)" : "transparent",
+                      boxShadow: isSelected ? "var(--shadow-soft)" : "none",
                     }}
                   >
-                    {isRunning ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    <span>
-                      {DEMO_MODE
-                        ? `Show Stage ${stage.index} (Simulated)`
-                        : isRunning
-                          ? `Executing Stage ${stage.index} on Testnet…`
+                    <span
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] text-[15px] font-medium"
+                      style={
+                        isSelected
+                          ? { background: "var(--accent)", color: "#FFFFFF" }
                           : stageResult
-                            ? `Re-run Stage ${stage.index} on Testnet`
-                            : "Run on Testnet"}
+                            ? { background: "var(--status-active)", color: "#FFFFFF" }
+                            : { background: "var(--soft)", color: "var(--ink)" }
+                      }
+                    >
+                      {stageResult && !isSelected ? <Check className="h-4 w-4" aria-hidden="true" /> : idx + 1}
+                    </span>
+                    <span className="max-sm:sr-only">
+                      <span className="block text-[18px] font-medium leading-[1.3]">{stage.title}</span>
+                      <span className="block text-[14.5px]" style={{ color: "var(--ink-secondary)" }}>
+                        {stage.short}
+                      </span>
+                      {stageResult && (
+                        <span
+                          className="block text-[13px] font-medium"
+                          style={{ color: stageResult.mode === "live" ? "var(--status-active)" : "var(--status-degraded)" }}
+                        >
+                          {stageResult.mode === "live" ? "Verified Live" : "Simulated"}
+                        </span>
+                      )}
                     </span>
                   </button>
-                </div>
-              </div>
-            );
-          })}
-        </section>
+                </li>
+              );
+            })}
+          </ol>
 
-        {/* Right Column: Sticky Live Execution Inspector */}
-        <section
-          aria-label="Live Execution Inspector"
-          className="w-full flex-1 lg:sticky lg:top-[88px] lg:self-start"
-        >
-          <div
-            key={`${selectedStage}-${activeResult?.steps.length ?? 0}`}
-            className="sluice-wipe rounded-[14px] p-5 sm:p-7 space-y-5"
-            style={{
-              backgroundColor: "var(--surface)",
-              border: "1px solid var(--line-strong)",
-              boxShadow: "var(--shadow-deep)",
-            }}
-          >
-            {/* Inspector Header */}
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="sluice-eyebrow">Live Execution Inspector</span>
-                  <span
-                    className="tabular-nums rounded-[3px] px-1.5 py-0.5 text-[11px] font-semibold"
-                    style={{
-                      backgroundColor: "var(--accent-text)",
-                      color: "var(--accent-ink)",
-                    }}
-                  >
-                    STAGE {activeStageSpec.index}
-                  </span>
-                </div>
-                <h2
-                  className="mt-1.5 inline-flex flex-wrap items-center gap-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.15] tracking-[-0.02em]"
-                  style={{ color: "var(--ink)" }}
-                >
-                  <TokenIcon asset={activeStageSpec.asset} size="md" />
-                  <span>{activeStageSpec.title}</span>
-                  <span
-                    className="font-mono text-[13px] font-normal"
-                    style={{ color: "var(--ink-dim)" }}
-                  >
-                    ({activeStageSpec.methodTag})
-                  </span>
-                </h2>
-              </div>
+          <div className="space-y-2 px-2">
+            <p className="tabular-nums text-[14px]" style={{ color: "var(--ink-secondary)" }}>
+              {completedCount} / {STAGES.length} stages executed this session
+            </p>
+            <div className="h-1 overflow-hidden rounded-full" style={{ background: "var(--soft)" }}>
+              <div
+                className="sluice-progress-fill h-full"
+                style={{ width: `${progressPct}%`, background: "var(--accent)" }}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleRefreshState()}
+              hidden={DEMO_MODE}
+              disabled={refreshing || isBusy}
+              className="sluice-btn sl-btn sl-btn-soft text-[15px]"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
+              <span>{refreshing ? "Syncing…" : "Sync Live State"}</span>
+            </button>
+          </div>
+        </div>
 
-              {activeResult && (
-                <StatusBadge
-                  variant={activeResult.mode === "live" ? "active" : "degraded"}
-                  label={
-                    activeResult.mode === "live"
-                      ? `Live Testnet · ${(activeResult.durationMs / 1000).toFixed(1)}s`
-                      : "Simulated / Verified Seed"
-                  }
-                />
+        {/* Right: the selected stage */}
+        <section aria-label="Selected stage" className="sl-card min-w-0 sm:p-8 lg:rounded-[32px]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-[30px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[40px]">
+                {activeStageSpec.title}
+              </h2>
+              <p className="font-mono text-[12px]" style={{ color: "var(--ink-secondary)" }}>
+                {activeStageSpec.methodTag}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge
+                testId="judge-protocol-status"
+                simulated={isSimulated}
+                variant={reserves.variant}
+                label={reserves.label}
+              />
+              {isSimulated && (
+                <div data-testid="judge-state-source">
+                  <StatusBadge variant="degraded" label={SIMULATED_LABEL} />
+                </div>
               )}
             </div>
+          </div>
 
-            {/* Live On-Chain Snapshot Bar */}
-            {isSimulated && (
-              <div data-testid="judge-state-source">
-                <StatusBadge variant="degraded" label={SIMULATED_LABEL} />
-              </div>
-            )}
-            <div
-              data-testid="judge-state-bar"
-              data-demo={isSimulated ? "simulated" : undefined}
-              className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
-            >
-              <div
-                className="rounded-[10px] p-3"
-                style={{
-                  backgroundColor: "var(--canvas)",
-                  border: "1px solid var(--line)",
-                }}
-              >
-                <p className="sluice-eyebrow">Status</p>
-                <p
-                  className="mt-1 text-[15px] font-medium"
-                  style={{ color: reserves.color }}
-                >
-                  {shownState.status}
+          <div
+            data-testid="judge-state-bar"
+            data-demo={isSimulated ? "simulated" : undefined}
+            className="sl-inner mt-6 sm:p-7"
+          >
+            <p className="mb-4 text-[14px]" style={{ color: "var(--ink-secondary)" }}>
+              Status <strong style={{ color: reserves.color }}>{shownState.status}</strong>
+            </p>
+            <div className="grid gap-3 sm:grid-cols-[1.5fr_1fr_1fr]">
+              <div>
+                <p style={{ color: "var(--ink-secondary)" }}>Vault holds</p>
+                <p className="t-big whitespace-nowrap">
+                  {vaultBefore !== null && (
+                    <span className="font-medium" style={{ color: "var(--ink-faint)" }}>
+                      {formatStroops(vaultBefore, 2)} &rarr;{" "}
+                    </span>
+                  )}
+                  <span style={{ color: deficit > 0n ? "var(--status-frozen)" : "var(--ink)" }}>
+                    {formatStroops(shownState.actualRwaBalance, 2)}
+                  </span>
                 </p>
               </div>
-              <div
-                className="rounded-[10px] p-3"
-                style={{
-                  backgroundColor: "var(--canvas)",
-                  border: "1px solid var(--line)",
-                }}
-              >
-                <p className="sluice-eyebrow">Actual Vault</p>
-                <p className="tabular-nums mt-1 text-[15px] font-medium" style={{ color: "var(--ink)" }}>
-                  {formatStroops(shownState.actualRwaBalance, 2)}
-                </p>
-                <p className="font-mono text-[10px]" style={{ color: "var(--ink-dim)" }}>
-                  actual_rwa_balance
-                </p>
+              <div>
+                <p style={{ color: "var(--ink-secondary)" }}>Owed to sellers</p>
+                <p className="t-big">{formatStroops(shownState.recordedRwaBalance, 2)}</p>
               </div>
-              <div
-                className="rounded-[10px] p-3"
-                style={{
-                  backgroundColor: "var(--canvas)",
-                  border: "1px solid var(--line)",
-                }}
-              >
-                <p className="sluice-eyebrow">Owed to Sellers</p>
-                <p className="tabular-nums mt-1 text-[15px] font-medium" style={{ color: "var(--ink)" }}>
-                  {formatStroops(shownState.recordedRwaBalance, 2)}
-                </p>
-                <p className="font-mono text-[10px]" style={{ color: "var(--ink-dim)" }}>
-                  recorded_rwa_balance
-                </p>
-              </div>
-              <div
-                className="rounded-[10px] p-3"
-                style={{
-                  backgroundColor: "var(--canvas)",
-                  border: "1px solid var(--line)",
-                }}
-              >
-                <p className="sluice-eyebrow">Deficit</p>
-                <p
-                  className="tabular-nums mt-1 text-[15px] font-medium"
-                  style={{
-                    color:
-                      BigInt(shownState.deficit) > 0n
-                        ? "var(--status-frozen)"
-                        : "var(--ink)",
-                  }}
-                >
+              <div>
+                <p style={{ color: "var(--ink-secondary)" }}>Missing</p>
+                <p className="t-big" style={{ color: deficit > 0n ? "var(--status-frozen)" : "var(--ink)" }}>
                   {formatStroops(shownState.deficit, 2)}
                 </p>
               </div>
             </div>
-
-            {runError && (
+            <div
+              aria-hidden="true"
+              className="mt-6 h-[18px] overflow-hidden rounded-full"
+              style={{ background: deficit > 0n ? "var(--status-frozen-bg)" : "var(--canvas)" }}
+            >
               <div
-                role="alert"
-                className="rounded-[10px] p-3.5 text-[13px] flex items-start gap-2.5"
-                style={{
-                  backgroundColor: "var(--status-frozen-bg)",
-                  color: "var(--status-frozen)",
-                  border: "1px solid var(--status-frozen-border)",
-                }}
-              >
-                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{runError}</span>
-              </div>
-            )}
+                className="sluice-progress-fill h-full rounded-full"
+                style={{ width: `${heldPct}%`, background: "var(--ink)" }}
+              />
+            </div>
+          </div>
 
-            {activeResult ? (
-              <div
-                data-testid="judge-result"
-                data-demo={activeResult.mode === "simulated" ? "simulated" : undefined}
-                className="space-y-4"
-              >
-                {activeResult.mode === "simulated" && (
-                  <div
-                    className="rounded-[10px] p-3.5 text-[12px]"
-                    style={{
-                      backgroundColor: "var(--status-degraded-bg)",
-                      color: "var(--status-degraded)",
-                      border: "1px solid var(--status-degraded-border)",
-                    }}
-                  >
-                    <strong>{SIMULATED_LABEL}:</strong> {activeResult.simulatedReason}
-                  </div>
-                )}
+          <p aria-live="polite" className="t-lead my-6">
+            {activeResult
+              ? explain(activeResult, !results.reconcile)
+              : activeStageSpec.subtitle}
+          </p>
 
-                {/* Before / After State Diff */}
+          {runError && (
+            <div
+              role="alert"
+              className="mb-4 flex items-start gap-2.5 rounded-[18px] p-4 text-[14px] [overflow-wrap:anywhere]"
+              style={{ backgroundColor: "var(--status-frozen-bg)", color: "var(--status-frozen)" }}
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{runError}</span>
+            </div>
+          )}
+
+          {!activeResult && (
+            <p className="mb-5 text-[15px]" style={{ color: "var(--ink-secondary)" }}>
+              {DEMO_MODE
+                ? "Show this stage to see its simulated state change and the verified Testnet transaction. Nothing is sent."
+                : "Sluice's server-side Testnet accounts sign it, so you need no wallet. Each stage is state-aware and self-healing."}
+            </p>
+          )}
+
+          {activeResult && (
+            <div
+              data-testid="judge-result"
+              data-demo={activeResult.mode === "simulated" ? "simulated" : undefined}
+              className="space-y-3"
+            >
+              <StatusBadge
+                variant={activeResult.mode === "live" ? "active" : "degraded"}
+                label={
+                  activeResult.mode === "live"
+                    ? `Live Testnet · ${(activeResult.durationMs / 1000).toFixed(1)}s`
+                    : "Simulated / Verified Seed"
+                }
+              />
+
+              {activeResult.steps.map((step, idx) => (
                 <div
-                  className="rounded-[10px] overflow-hidden"
-                  style={{
-                    backgroundColor: "var(--canvas)",
-                    border: "1px solid var(--line)",
-                  }}
+                  key={`${step.action}-${idx}`}
+                  className="sl-inner flex flex-wrap items-center justify-between gap-3"
                 >
-                  <div
-                    className="px-3.5 py-2.5"
-                    style={{ borderBottom: "1px solid var(--line)" }}
-                  >
-                    <span className="sluice-eyebrow">On-Chain State Diff (Before → After)</span>
+                  <div className="min-w-0">
+                    <p className="font-semibold">{step.action}</p>
+                    {step.txHash && (
+                      <code className="font-mono text-[12px]" style={{ color: "var(--ink-secondary)" }}>
+                        {truncateAddress(step.txHash, 8, 6)}
+                      </code>
+                    )}
                   </div>
-                  <div className="divide-y" style={{ borderColor: "var(--line-subtle)" }}>
-                    <div className="flex items-center justify-between px-3.5 py-2.5 text-[13px]">
-                      <span style={{ color: "var(--ink-dim)" }}>Protocol Status</span>
-                      <span className="tabular-nums font-medium" style={{ color: "var(--ink)" }}>
-                        {activeResult.beforeState.status} &rarr; {activeResult.afterState.status}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[13px]">
-                      <div>
-                        <span style={{ color: "var(--ink-dim)" }}>Actual Vault Balance</span>
-                        <span className="block font-mono text-[10.5px]" style={{ color: "var(--ink-dim)" }}>
-                          actual_rwa_balance
-                        </span>
-                      </div>
-                      <span className="tabular-nums font-medium text-right" style={{ color: "var(--ink)" }}>
-                        {formatStroops(activeResult.beforeState.actualRwaBalance, 4)} &rarr;{" "}
-                        {formatStroops(activeResult.afterState.actualRwaBalance, 4)} mockUSDY
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[13px]">
-                      <div>
-                        <span style={{ color: "var(--ink-dim)" }}>Owed to Sellers</span>
-                        <span className="block font-mono text-[10.5px]" style={{ color: "var(--ink-dim)" }}>
-                          recorded_rwa_balance
-                        </span>
-                      </div>
-                      <span className="tabular-nums font-medium text-right" style={{ color: "var(--ink)" }}>
-                        {formatStroops(activeResult.beforeState.recordedRwaBalance, 4)} &rarr;{" "}
-                        {formatStroops(activeResult.afterState.recordedRwaBalance, 4)} mockUSDY
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between px-3.5 py-2.5 text-[13px]">
-                      <span style={{ color: "var(--ink-dim)" }}>Recorded Deficit</span>
-                      <span
-                        className="tabular-nums font-medium"
-                        style={{ color: reserveStatus(activeResult.afterState).color }}
+                  {step.txHash && step.explorerUrl && (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyHash(step.txHash!)}
+                        className="sluice-btn sl-btn min-h-[44px] px-3.5 text-[15px]"
+                        style={{ color: copiedHash === step.txHash ? "var(--status-active)" : "var(--ink)" }}
                       >
-                        {formatStroops(activeResult.beforeState.deficit, 4)} &rarr;{" "}
-                        {formatStroops(activeResult.afterState.deficit, 4)} mockUSDY
-                      </span>
+                        {copiedHash === step.txHash ? (
+                          <Check className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>{copiedHash === step.txHash ? "Copied" : "Copy"}</span>
+                      </button>
+                      <a
+                        data-testid="judge-inspector-tx-link"
+                        href={step.explorerUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="sluice-btn sl-btn sl-btn-soft min-h-[44px] px-3.5 text-[15px]"
+                      >
+                        <span>Open in explorer</span>
+                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                      </a>
                     </div>
-                  </div>
-                </div>
-
-                {/* Executed Steps + Transaction Hashes */}
-                <div className="space-y-2.5">
-                  <p className="sluice-eyebrow">Executed On-Chain Transactions</p>
-                  {activeResult.steps.map((step, idx) => (
-                    <div
-                      key={`${step.action}-${idx}`}
-                      className="rounded-[10px] p-3.5 space-y-2"
-                      style={{
-                        backgroundColor: "var(--canvas)",
-                        border: "1px solid var(--line)",
-                      }}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span
-                          className="inline-flex items-center gap-1.5 text-[13px] font-medium"
-                          style={{ color: "var(--ink)" }}
-                        >
-                          <CheckCircle2
-                            className="h-4 w-4 shrink-0"
-                            style={{ color: "var(--status-active)" }}
-                            aria-hidden="true"
-                          />
-                          {step.action}
-                        </span>
-                        <span
-                          className="font-mono text-[11px] rounded-[4px] px-2 py-0.5"
-                          style={{
-                            backgroundColor: "var(--surface)",
-                            color: "var(--ink-dim)",
-                            border: "1px solid var(--line)",
-                          }}
-                        >
-                          {step.actor}
-                        </span>
-                      </div>
-
-                      <p className="text-[12.5px] leading-[1.5]" style={{ color: "var(--ink-secondary)" }}>
-                        {step.detail}
-                      </p>
-
-                      {step.txHash && step.explorerUrl && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                          <code
-                            className="font-mono text-[12px]"
-                            style={{ color: "var(--ink)" }}
-                          >
-                            tx: {truncateAddress(step.txHash, 10, 8)}
-                          </code>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => void handleCopyHash(step.txHash!)}
-                              className="sluice-btn inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 text-[11px] font-medium cursor-pointer"
-                              style={{
-                                backgroundColor: "var(--surface)",
-                                color:
-                                  copiedHash === step.txHash
-                                    ? "var(--status-active)"
-                                    : "var(--ink)",
-                                border: "1px solid var(--line-strong)",
-                              }}
-                            >
-                              {copiedHash === step.txHash ? (
-                                <Check className="h-3 w-3" aria-hidden="true" />
-                              ) : (
-                                <Copy className="h-3 w-3" aria-hidden="true" />
-                              )}
-                              <span>{copiedHash === step.txHash ? "Copied" : "Copy"}</span>
-                            </button>
-                            <a
-                              data-testid="judge-inspector-tx-link"
-                              href={step.explorerUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="sluice-btn inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 text-[11px] font-medium"
-                              style={{
-                                backgroundColor: "var(--surface)",
-                                color: "var(--accent-text)",
-                                border: "1px solid var(--status-auction-border)",
-                              }}
-                            >
-                              <span>Stellar Expert</span>
-                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                            </a>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div
-                className="rounded-[12px] p-5 space-y-3"
-                style={{
-                  backgroundColor: "var(--surface-subtle)",
-                  border: "1px solid var(--line)",
-                }}
-              >
-                <p className="text-[14px] font-medium" style={{ color: "var(--ink)" }}>
-                  {DEMO_MODE
-                    ? `Demo Mode — Simulated: Stage ${activeStageSpec.index}`
-                    : `Ready to execute Stage ${activeStageSpec.index} on Stellar Testnet`}
-                </p>
-                <p className="text-[13px] leading-[1.6]" style={{ color: "var(--ink-secondary)" }}>
-                  {DEMO_MODE ? (
-                    "Show this stage to see its simulated state change and the verified Testnet transaction. Nothing is sent."
-                  ) : (
-                    <>
-                      Click <strong>Run on Testnet</strong> on Stage {activeStageSpec.index} to
-                      submit real Soroban Protocol 30 transactions using Sluice&apos;s server-side
-                      Testnet accounts (zero wallet installation needed). Each stage is state-aware
-                      and self-healing.
-                    </>
                   )}
-                </p>
-              </div>
+                </div>
+              ))}
+              {details}
+            </div>
+          )}
+
+          <div className="mt-[22px] flex flex-wrap gap-3">
+            {primaryStage ? (
+              <button
+                type="button"
+                data-testid={`judge-run-btn-${primaryStage.index}`}
+                disabled={isBusy}
+                onClick={() => void handleRunStage(primaryStage)}
+                className="sluice-btn sl-btn sl-btn-primary"
+              >
+                {runningStage !== null && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                <span>
+                  {runningStage !== null
+                    ? `Executing Stage ${activeStageSpec.index} on Testnet…`
+                    : primaryStage !== activeStageSpec
+                      ? `${primaryStage.nextLabel}${DEMO_MODE ? " (Simulated)" : ""}`
+                      : DEMO_MODE
+                        ? `Show Stage ${primaryStage.index} (Simulated)`
+                        : "Run on Testnet"}
+                </span>
+              </button>
+            ) : (
+              <Link href="/stats" className="sluice-btn sl-btn sl-btn-primary">
+                See the reserves
+              </Link>
+            )}
+            {activeResult && !isBusy && (
+              <button
+                type="button"
+                data-testid={`judge-run-btn-${activeStageSpec.index}`}
+                onClick={() => void handleRunStage(activeStageSpec)}
+                className="sluice-btn sl-btn sl-btn-soft"
+              >
+                Run this stage again
+              </button>
             )}
           </div>
+
+          {!activeResult && details}
         </section>
       </div>
     </div>

@@ -36,7 +36,7 @@ describe("RT-11 INV-UI-2: cached values on /judge are labelled", () => {
   it("labels the values when the RPC is down", async () => {
     cutNetwork();
     const tour = await openJudgeTour(hooks);
-    expect(tour.partText("judge-state-bar")).toContain("Actual Vault 10.00"); // cached values
+    expect(tour.partText("judge-state-bar")).toContain("Vault holds 10.00"); // cached values
     expectLabelled(tour, CACHED);
   });
 
@@ -46,7 +46,7 @@ describe("RT-11 INV-UI-2: cached values on /judge are labelled", () => {
     vi.restoreAllMocks();
     cutNetwork();
     await tour.sync();
-    expect(tour.partText("judge-state-bar")).toContain("Actual Vault 10.00");
+    expect(tour.partText("judge-state-bar")).toContain("Vault holds 10.00");
     expectLabelled(tour, CACHED);
   });
 
@@ -56,7 +56,7 @@ describe("RT-11 INV-UI-2: cached values on /judge are labelled", () => {
     vi.unstubAllGlobals();
     await answerFromTestnet();
     await tour.sync();
-    expect(tour.partText("judge-state-bar")).toContain("Actual Vault 7.00");
+    expect(tour.partText("judge-state-bar")).toContain("Vault holds 7.00");
     expectUnlabelled(tour);
   });
 
@@ -70,7 +70,7 @@ describe("RT-11 INV-UI-2: cached values on /judge are labelled", () => {
   it("control: live values carry no label", async () => {
     await answerFromTestnet();
     const tour = await openJudgeTour(hooks);
-    expect(tour.partText("judge-state-bar")).toContain("Actual Vault 7.00");
+    expect(tour.partText("judge-state-bar")).toContain("Vault holds 7.00");
     expectUnlabelled(tour);
   });
 });
