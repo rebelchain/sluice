@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/JudgeTourClient.tsx b/apps/web/src/components/JudgeTourClient.tsx
-index 704565e..894d614 100644
+index ae4d275..0e1aa36 100644
 --- a/apps/web/src/components/JudgeTourClient.tsx
 +++ b/apps/web/src/components/JudgeTourClient.tsx
-@@ -269,7 +269,6 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
+@@ -283,7 +283,6 @@ export function JudgeTourClient({ initialSnapshot, pending }: JudgeTourClientPro
        const showSimulated = (reason: string) => {
          const simResult = buildSimulatedFallback(stage, shownState, reason);
          setResults((prev) => ({ ...prev, [stage.id]: simResult }));

@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/JudgeTourClient.tsx b/apps/web/src/components/JudgeTourClient.tsx
-index 34766fd..37f8235 100644
+index ae4d275..0dd7f1b 100644
 --- a/apps/web/src/components/JudgeTourClient.tsx
 +++ b/apps/web/src/components/JudgeTourClient.tsx
-@@ -329,7 +329,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
+@@ -342,7 +342,7 @@ export function JudgeTourClient({ initialSnapshot, pending }: JudgeTourClientPro
    const activeStageSpec =
      STAGES.find((s) => s.id === selectedStage) ?? STAGES[0];
    const activeResult = results[selectedStage];

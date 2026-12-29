@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/HomeReadings.tsx b/apps/web/src/components/HomeReadings.tsx
-index 47548c9..7858c1c 100644
+index 3195314..74f2a9f 100644
 --- a/apps/web/src/components/HomeReadings.tsx
 +++ b/apps/web/src/components/HomeReadings.tsx
-@@ -39,7 +39,7 @@ export function DriftLimit(props: Reading) {
+@@ -40,7 +40,7 @@ export function DriftLimit(props: Reading) {
  
  async function OracleReferenceValue({ snapshot }: Reading) {
    const { oraclePrice, dataSource } = await snapshot;

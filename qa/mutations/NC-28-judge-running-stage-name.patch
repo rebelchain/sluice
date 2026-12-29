@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/JudgeTourClient.tsx b/apps/web/src/components/JudgeTourClient.tsx
-index 34766fd..dda59b1 100644
+index ae4d275..8c0f6c6 100644
 --- a/apps/web/src/components/JudgeTourClient.tsx
 +++ b/apps/web/src/components/JudgeTourClient.tsx
-@@ -698,7 +698,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
+@@ -719,7 +719,7 @@ export function JudgeTourClient({ initialSnapshot, pending }: JudgeTourClientPro
                  {runningStage !== null && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                  <span>
                    {runningSpec
