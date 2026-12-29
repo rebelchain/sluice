@@ -34,11 +34,11 @@ export function Footer() {
       <div className="sl-wrap">
         <div className="sl-footer-grid">
           <div className="sl-footer-brand">
-            <p className="flex items-center gap-2.5 text-[19px] font-semibold">
+            <div className="flex items-center gap-2.5 text-[19px] font-semibold">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/sluice-mark.svg" alt="" width={34} height={34} className="rounded-[9px] outline outline-1 outline-[#51463D]" />
               Sluice
-            </p>
+            </div>
             <p className="mt-3 max-w-[300px] text-[15px]" style={{ color: "var(--dark-muted)" }}>
               Runs on Stellar Testnet with test tokens. No real money moves.
             </p>
