@@ -102,7 +102,7 @@ All contract IDs and baseline E2E receipts below come directly from [deployments
 npm --prefix apps/web ci && npm --prefix apps/web run dev
 ```
 
-Open `http://localhost:3000`. Booting locally requires **zero environment variables and zero secrets**: `/`, `/app`, and `/stats` read live Stellar Testnet RPC directly, while `/judge` automatically falls back to an explicitly labeled `"Simulated"` mode with verified Testnet tx receipts. To trigger live pre-funded Testnet transactions with zero wallet setup, open https://sluice-fawn.vercel.app/judge.
+Open `http://localhost:3000`. Booting locally requires **zero environment variables and zero secrets**: `/`, `/app`, and `/stats` read live Stellar Testnet RPC directly, while `/judge` automatically falls back to output explicitly labeled `Simulated / Cached`, with verified Testnet tx receipts. To trigger live pre-funded Testnet transactions with zero wallet setup, open https://sluice-fawn.vercel.app/judge.
 
 ### One-command full verification
 
@@ -110,7 +110,25 @@ Open `http://localhost:3000`. Booting locally requires **zero environment variab
 bash scripts/verify.sh
 ```
 
-Runs `cargo test --workspace` (11 Rust unit, negative-control, and invariant tests), verifies Soroban WASM release artifacts (building automatically on fresh clones when `wasm32v1-none` is installed), installs `apps/web` dependencies if absent, runs `npx tsc --noEmit` + `npm run build`, and runs `node scripts/check-hygiene.mjs`.
+Runs `cargo test --workspace` (15 Rust unit, negative-control, and invariant tests), verifies Soroban WASM release artifacts (building automatically on fresh clones when `wasm32v1-none` is installed), installs `apps/web` dependencies if absent, runs `npx tsc --noEmit` + `npm run build`, and runs `node scripts/check-hygiene.mjs`.
+
+### Web tests and negative controls
+
+`scripts/verify.sh` does not run these two:
+
+```bash
+npm --prefix apps/web ci && npm --prefix apps/web test
+```
+
+```bash
+bash scripts/negative-controls.sh
+```
+
+The first runs 31 web tests (Vitest). The second applies each of the 27 patches in `qa/mutations/` to the contracts or the web app, requires the named test to fail for the stated reason, then reverts the patch and requires it to pass. It needs a clean working tree, `python3`, Rust, and the web dependencies installed. It edits files while it runs, so do not build or test in the same folder at the same time.
+
+### Demo mode (optional, local only)
+
+Set `NEXT_PUBLIC_DEMO_SEED=1` for both `build` and `start` (or for `dev`) to run the app on a fixed clock and seed data with no Testnet reads or transactions. Values are labeled `Demo Mode — Simulated`. The flag is not set on the live site.
 
 ### Environment variables (optional, server-only)
 
@@ -125,9 +143,9 @@ See [apps/web/.env.example](apps/web/.env.example). No secrets are committed to 
 
 ## Honest Status & Limitations
 
-- **100% live on Stellar Testnet:** `price-adapter` and `sluice-settlement` are deployed and verified on Stellar Testnet (`deployments/testnet.json`), all 11 Rust contract tests pass via `cargo test --workspace`, all four UI routes read live Soroban Testnet RPC, and https://sluice-fawn.vercel.app/judge executes real self-healing on-chain transactions.
+- **100% live on Stellar Testnet:** `price-adapter` and `sluice-settlement` are deployed and verified on Stellar Testnet (`deployments/testnet.json`), all 15 Rust contract tests pass via `cargo test --workspace`, all four UI routes read live Soroban Testnet RPC, and https://sluice-fawn.vercel.app/judge executes real self-healing on-chain transactions.
 - **Testnet asset and feed substitutions:** Because Ondo USDY does not publish a live Testnet oracle feed and RedStone is Mainnet-only, Testnet uses a clawback-enabled `mockUSDY` SAC and live Testnet `USDC/USD` feeds (`Reflector SEP-40 + Chainlink Proxy`), explicitly labeled `"Testnet Oracle Feed: USDC/USD (Reflector + Chainlink)"` in `/app` and `/stats`.
-- **Local fallback & unaudited scope:** Running `/judge` locally without optional `JUDGE_*` secrets displays explicitly labeled `"Simulated"` output. Smart contracts are Testnet-only and have not undergone an external security audit. Automated Solver Bot fills, UI `cancel_exit` controls, and Group B (`auth_required: true`) trustline adapters belong to the v2 Roadmap below. See [docs/LIMITS.md](docs/LIMITS.md) for full technical boundaries.
+- **Local fallback & unaudited scope:** Running `/judge` locally without optional `JUDGE_*` secrets displays output explicitly labeled `Simulated / Cached`. Smart contracts are Testnet-only and have not undergone an external security audit. Automated Solver Bot fills, UI `cancel_exit` controls, and Group B (`auth_required: true`) trustline adapters belong to the v2 Roadmap below. See [docs/LIMITS.md](docs/LIMITS.md) for full technical boundaries.
 
 ## Roadmap
 
@@ -140,7 +158,7 @@ See [apps/web/.env.example](apps/web/.env.example). No secrets are committed to 
 | Document | Contents |
 | :--- | :--- |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 2-contract Protocol 30 design, dual-oracle normalization, 1-tx atomic fill, 2-layer clawback lock, and `/api/judge/run` relay |
-| [docs/SECURITY.md](docs/SECURITY.md) | Threat model, mitigations, auth-tree jitter fix (`a280c3b`), secret isolation, and 11-test Red-Green suite |
+| [docs/SECURITY.md](docs/SECURITY.md) | Threat model, mitigations, auth-tree jitter fix (`a280c3b`), secret isolation, and 15-test Red-Green suite |
 | [docs/LIMITS.md](docs/LIMITS.md) | Honest technical boundaries, Testnet oracle feed substitution, asset group scope, and unaudited status |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Structured 2 to 2.5 minute walkthrough script across `/`, `/app`, `/judge`, and `/stats` |
 | [apps/web/ASSETS.md](apps/web/ASSETS.md) | Token, protocol, and brand asset inventory and attribution |

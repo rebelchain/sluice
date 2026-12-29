@@ -4,9 +4,11 @@ This repository was developed with AI coding assistance (Antigravity) under huma
 
 ## How AI was used
 
-- **Smart contracts and tests (`contracts/`):** AI assisted in drafting the Soroban Rust implementations for `price-adapter` and `sluice-settlement` along with their 11 unit, negative-control, and seeded invariant tests. Every contract invariant, error path, and the Soroban auth-tree jitter fix (`a280c3b`) was verified against `cargo test --workspace` and live Stellar Testnet execution.
+- **Smart contracts and tests (`contracts/`):** AI assisted in drafting the Soroban Rust implementations for `price-adapter` and `sluice-settlement` along with their 15 unit, negative-control, and seeded invariant tests. Every contract invariant, error path, and the Soroban auth-tree jitter fix (`a280c3b`) was verified against `cargo test --workspace` and live Stellar Testnet execution.
 - **Web frontend and API (`apps/web/`):** AI assisted in scaffolding the Next.js App Router pages (`/`, `/app`, `/judge`, `/stats`), Stellar Wallets Kit integration, the server-side `/api/judge/run` relay, and Gate D4 visual QA polish.
 - **Verification and documentation (`scripts/`, `docs/`, `README.md`):** AI assisted in authoring verification scripts (`scripts/verify.sh`, `scripts/check-hygiene.mjs`) and technical documentation, grounded strictly in live Testnet deployment manifests (`deployments/testnet.json`) and executed command outputs.
+
+Claude Code was used for the later changes to reserve status and simulation labels, demo mode, small-screen layout, the 31 web tests in `apps/web/tests/`, the added contract tests, and the 27 negative controls in `qa/mutations/` run by `scripts/negative-controls.sh`.
 
 ## Human oversight and custody
 
@@ -17,7 +19,7 @@ This repository was developed with AI coding assistance (Antigravity) under huma
 
 - **Zero generative AI imagery:** No AI-generated images, illustrations, mascots, or synthetic product screenshots are used anywhere in the application or repository.
 - **Deterministic UI assets:** All diagrams (`SettlementDiagram.tsx`, `DutchAuctionCurve.tsx`), favicon (`icon.svg`), and status indicators (`lucide-react`) are deterministic SVG and CSS rendered directly from code and live Soroban RPC state.
-- **Live vs. simulated labeling:** Whenever Soroban Testnet RPC is unreachable or server-side `JUDGE_*` secrets are absent, the UI explicitly renders a `Simulated / Cached` or `Simulated Mode` banner rather than presenting cached seed data as live ledger state.
+- **Live vs. simulated labeling:** Whenever Soroban Testnet RPC is unreachable or server-side `JUDGE_*` secrets are absent, the UI explicitly renders a `Simulated / Cached` banner or badge (`Demo Mode — Simulated` in local demo mode) rather than presenting cached seed data as live ledger state.
 
 ## Demo Video & Media Honesty Disclosure
 
