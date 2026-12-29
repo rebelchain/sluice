@@ -141,7 +141,6 @@ export function DemoVideoSection() {
               type="button"
               onClick={() => setPlaying(true)}
               data-testid="home-demo-video-play"
-              aria-label="Play Sluice 2 minute 10 second demo video"
               className="sluice-btn group relative block w-full cursor-pointer overflow-hidden p-0 text-left sm:h-full"
               style={{ backgroundColor: "var(--canvas)" }}
             >
