@@ -403,12 +403,20 @@ export function ExitBoardClient({ initialSnapshot, pending }: ExitBoardClientPro
                 </div>
               </div>
               <div className="mt-7">
-                <DutchAuctionCurve
-                  startBps={selectedOrder?.startBps ?? 9950}
-                  floorBps={selectedOrder?.floorBps ?? 9200}
-                  currentBps={selectedQuote?.discountBps ?? 9950}
-                  progressPct={selectedQuote?.progressPct ?? 0}
-                />
+                {selectedOrder && selectedQuote ? (
+                  <DutchAuctionCurve
+                    startBps={selectedOrder.startBps}
+                    floorBps={selectedOrder.floorBps}
+                    currentBps={selectedQuote.discountBps}
+                    progressPct={selectedQuote.progressPct}
+                  />
+                ) : (
+                  // The room the curve and its two labels will take.
+                  <div aria-hidden="true">
+                    <div className="aspect-[600/124]" />
+                    <p className="mt-1 text-[14px]">&nbsp;</p>
+                  </div>
+                )}
               </div>
               <p className="tabular-nums mt-4 border-t pt-4" style={{ borderColor: "var(--line-subtle)" }}>
                 {selectedQuote ? (
@@ -511,7 +519,7 @@ export function ExitBoardClient({ initialSnapshot, pending }: ExitBoardClientPro
         lines={["The price drops", "until someone buys"]}
         lead="Sell mockUSDY for USDC, or buy from someone who is selling."
         retry={isSimulated}
-        busy={refreshing}
+        busy={refreshing || waiting}
         onRefresh={handleRefresh}
         badge={
           waiting ? (

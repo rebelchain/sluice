@@ -269,7 +269,8 @@ export default function HomePage() {
                   value={<SourcePrice snapshot={snapshot} feed="chainlinkPrice" />}
                 />
               </div>
-              <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]" style={{ color: "var(--ink-secondary)" }}>
+              {/* Room for a second line, where the label of a cached value goes. */}
+              <div className="mt-4 flex min-h-[46px] flex-wrap content-start items-center gap-2 text-[13px]" style={{ color: "var(--ink-secondary)" }}>
                 <span>Testnet feed: USDC/USD.</span>
                 <OracleReference snapshot={snapshot} />
               </div>

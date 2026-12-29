@@ -1,6 +1,7 @@
 // RT-15 (INV-UI-6): the home page is sent without waiting for Testnet. While the reads are still
 // out, the headline is on screen and no vault or price figure is.
-import { createElement } from "react";
+import { createElement, type ComponentType } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { prerender } from "react-dom/static";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setDemoFlag, visibleText } from "./helpers";
@@ -37,3 +38,31 @@ describe("RT-15 INV-UI-6: / does not wait for Testnet", () => {
     expect(text).not.toMatch(/Ref \$\d/);
   }, 20_000);
 });
+
+/** The other pages, as the server sends them before the reading is in. */
+const WAITING_PAGES = [
+  ["/app", "ExitBoardClient", "The price drops"],
+  ["/stats", "StatsClient", "What the vault holds,"],
+  ["/judge", "JudgeTourClient", "Break the vault."],
+] as const;
+
+describe.each(WAITING_PAGES)("RT-15 INV-UI-6: %s does not wait for Testnet", (_route, name, headline) => {
+  it("shows the headline, no figure and no reserve claim while the reading is out", async () => {
+    setDemoFlag(undefined);
+    const { WalletProvider } = await import("@/components/WalletProvider");
+    const module: Record<string, ComponentType<{ pending: Promise<never> }>> = await import(
+      `../src/components/${name}.tsx`
+    );
+    const pending = new Promise<never>(() => {});
+    const html = renderToStaticMarkup(
+      createElement(WalletProvider, null, createElement(module[name], { pending })),
+    );
+    // Fixed wording on /judge that holds a number: it says what a stage does, not what was read.
+    const text = visibleText(html).replace("2.00 mockUSDY leaves the vault", "").replaceAll(/\$0(?!\.\d)/g, "");
+    expect(text).toContain(headline);
+    expect(text).toContain("Reading Stellar Testnet…");
+    expect(text, "a figure is shown before any reading").not.toMatch(/\d\.\d{2}|\$\d/);
+    expect(text).not.toMatch(/Reserves Verified|Reserve Mismatch|Protocol Frozen|In agreement/);
+  });
+});
+

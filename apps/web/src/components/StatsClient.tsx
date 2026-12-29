@@ -154,7 +154,7 @@ export function StatsClient({ initialSnapshot, pending }: StatsClientProps) {
         lines={["What the vault holds,", "and what it owes"]}
         lead="Every trade checks these two numbers. If the vault holds less, trading stops."
         retry={isSimulated}
-        busy={refreshing}
+        busy={refreshing || waiting}
         onRefresh={() => void handleRefresh()}
         badge={
           waiting ? (

@@ -77,7 +77,9 @@ export function MotionLayer() {
     document.addEventListener("focusin", showFocused);
 
     // What follows the scroll, all drawn by one frame loop that stops when nothing changes.
-    const scrubbed = all("[data-scrub]").map((element) => ({
+    // What is already on the screen stays upright: tilting it now would make it jump.
+    const below = all("[data-scrub]").filter((e) => e.getBoundingClientRect().top >= window.innerHeight);
+    const scrubbed = below.map((element) => ({
       element,
       style: SCRUB[element.dataset.scrub!],
       top: 0,
