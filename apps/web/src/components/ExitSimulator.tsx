@@ -48,25 +48,15 @@ export function ExitSimulator() {
   return (
     <section
       aria-label="Interactive RWA Exit Simulator"
-      className="rounded-[14px] p-5 sm:p-8 space-y-6"
-      style={{
-        backgroundColor: "var(--surface-subtle)",
-        border: "1px solid var(--line)",
-      }}
+      className="sl-card space-y-4"
     >
       {/* Top Row: Eyebrow + Savings Callout Pill */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2.5">
-            <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">Interactive Exit Simulator · 24/7 T+0 Settlement</span>
-          </div>
-          <h2
-            className="mt-2 text-[clamp(1.375rem,2.4vw,2rem)] font-medium leading-[1.1] tracking-[-0.025em]"
-            style={{ color: "var(--ink)" }}
-          >
-            Compare instant exit payout before you sign.
-          </h2>
+          <p className="text-[15px]" style={{ color: "var(--ink-secondary)" }}>
+            Interactive Exit Simulator · 24/7 T+0 Settlement
+          </p>
+          <h3 className="t-h3">Compare instant exit payout before you sign.</h3>
         </div>
 
         <div
@@ -87,11 +77,7 @@ export function ExitSimulator() {
 
       {/* Slider Control Bar */}
       <div
-        className="rounded-[12px] p-4 sm:p-5 space-y-4"
-        style={{
-          backgroundColor: "var(--surface)",
-          border: "1px solid var(--line)",
-        }}
+        className="sl-inner space-y-4"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <label
@@ -128,7 +114,7 @@ export function ExitSimulator() {
           value={usdyAmount}
           onChange={(e) => setUsdyAmount(Number(e.target.value))}
           aria-label="Exit amount in USDY"
-          className="w-full h-2 rounded-full cursor-pointer accent-[#A86240]"
+          className="h-11 w-full cursor-pointer accent-[#A86240]"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -143,7 +129,7 @@ export function ExitSimulator() {
                   key={amt}
                   type="button"
                   onClick={() => setUsdyAmount(amt)}
-                  className="sluice-btn tabular-nums min-h-[44px] sm:min-h-[32px] rounded-full px-3 text-[12px] font-medium cursor-pointer"
+                  className="sluice-btn tabular-nums min-h-[44px] sm:min-h-[36px] rounded-full px-3 text-[12px] font-medium cursor-pointer"
                   style={{
                     backgroundColor: active ? "var(--action-bg)" : "var(--canvas)",
                     color: active ? "var(--action-ink)" : "var(--ink-secondary)",
@@ -162,17 +148,13 @@ export function ExitSimulator() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Aquarius AMM Swap */}
         <div
-          className="rounded-[12px] p-5 space-y-3"
-          style={{
-            backgroundColor: "var(--surface)",
-            border: "1px solid var(--line)",
-          }}
+          className="sl-inner space-y-3"
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <TokenIcon asset="aquarius" size="md" />
               <div>
-                <p className="text-[14px] font-medium" style={{ color: "var(--ink)" }}>
+                <p className="text-[15px] font-medium">
                   Aquarius AMM Swap
                 </p>
                 <p className="text-[11.5px]" style={{ color: "var(--ink-dim)" }}>
@@ -193,7 +175,7 @@ export function ExitSimulator() {
           </div>
 
           <div className="pt-1">
-            <p className="sluice-eyebrow">Estimated USDC Received</p>
+            <p className="text-[13px]" style={{ color: "var(--ink-secondary)" }}>Estimated USDC Received</p>
             <div className="mt-1.5 flex items-baseline justify-between gap-2">
               <p
                 className="tabular-nums text-[clamp(1.5rem,2.4vw,2rem)] font-medium leading-[1.1]"
@@ -213,11 +195,8 @@ export function ExitSimulator() {
 
         {/* Sluice Dutch Auction */}
         <div
-          className="rounded-[12px] p-5 space-y-3"
-          style={{
-            backgroundColor: "var(--surface)",
-            border: "1.5px solid var(--accent)",
-          }}
+          className="sl-inner space-y-3"
+          style={{ border: "2px solid var(--accent)" }}
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -244,7 +223,7 @@ export function ExitSimulator() {
           </div>
 
           <div className="pt-1">
-            <p className="sluice-eyebrow">Estimated USDC Received (at 0.5% start)</p>
+            <p className="text-[13px]" style={{ color: "var(--ink-secondary)" }}>Estimated USDC Received (at 0.5% start)</p>
             <div className="mt-1.5 flex items-baseline justify-between gap-2">
               <p
                 className="tabular-nums text-[clamp(1.5rem,2.4vw,2rem)] font-medium leading-[1.1]"
@@ -268,12 +247,8 @@ export function ExitSimulator() {
 
       {/* Bottom Summary Note */}
       <div
-        className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] px-4 py-3 text-[13px]"
-        style={{
-          backgroundColor: "var(--surface)",
-          border: "1px solid var(--line)",
-          color: "var(--ink-secondary)",
-        }}
+        className="flex flex-wrap items-center justify-between gap-2 px-1 text-[14px]"
+        style={{ color: "var(--ink-secondary)" }}
       >
         <span className="inline-flex items-center gap-2">
           <TokenIcon asset="usdc" size="xs" roundedFull />

@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/JudgeTourClient.tsx b/apps/web/src/components/JudgeTourClient.tsx
+index 34766fd..dda59b1 100644
+--- a/apps/web/src/components/JudgeTourClient.tsx
++++ b/apps/web/src/components/JudgeTourClient.tsx
+@@ -698,7 +698,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
+                 {runningStage !== null && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                 <span>
+                   {runningSpec
+-                    ? `Executing Stage ${runningSpec.index} on Testnet…`
++                    ? `Executing Stage ${activeStageSpec.index} on Testnet…`
+                     : primaryStage !== activeStageSpec
+                       ? `${primaryStage.nextLabel}${DEMO_MODE ? " (Simulated)" : ""}`
+                       : DEMO_MODE

@@ -4,7 +4,7 @@ import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExitBoardSnapshot } from "@/lib/stellar";
-import { answerFromTestnet, elementByTestId, setDemoFlag, visibleText } from "./helpers";
+import { answerFromTestnet, elementByTestId, setDemoFlag, visibleText, wholePage } from "./helpers";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -26,7 +26,7 @@ const PAGES: Record<Route, { badge: string; others: string[] }> = {
 async function render(route: Route): Promise<string> {
   if (route === "/") {
     const { default: HomePage } = await import("@/app/page");
-    return renderToStaticMarkup(await HomePage());
+    return wholePage(createElement(HomePage));
   }
   const { readExitBoardSnapshot } = await import("@/lib/stellar");
   const initialSnapshot = await readExitBoardSnapshot(1000);
@@ -69,7 +69,7 @@ describe.each(Object.keys(PAGES) as Route[])("RT-10 INV-UI-1: reserve status on 
 
   it("control: active with a covered vault is verified and green", async () => {
     const page = await pageWith(route, {});
-    expect(page.badgeText).toBe("Active — Reserves Verified");
+    expect(page.badgeText).toBe("Reserves Verified");
     expect(page.badge).toContain(GREEN);
   });
 });

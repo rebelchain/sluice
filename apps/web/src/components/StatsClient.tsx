@@ -211,7 +211,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
               color: "var(--action-ink)",
             }}
           >
-            Recover in Judge Tour
+            Recover in the live demo
           </Link>
         </div>
       )}
@@ -454,7 +454,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
             <span className="text-[12px]" style={{ color: "var(--ink-dim)" }}>
               No wallet connected? Connect above or test zero-wallet in{" "}
               <Link href="/judge" className="underline underline-offset-2 font-medium" style={{ color: "var(--ink)" }}>
-                /judge
+                the live demo
               </Link>
               .
             </span>
@@ -573,7 +573,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
                   <button
                     type="button"
                     onClick={() => void handleCopy(entry.id)}
-                    aria-label={`Copy ${entry.name} contract ID`}
+                    aria-label={isCopied ? `Copied ${entry.name} contract ID` : `Copy ID of ${entry.name}`}
                     className="sluice-btn inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-medium cursor-pointer"
                     style={{
                       backgroundColor: "var(--canvas)",
@@ -658,7 +658,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
                         <button
                           type="button"
                           onClick={() => void handleCopy(entry.id)}
-                          aria-label={`Copy ${entry.name} contract ID`}
+                          aria-label={`${isCopied ? "Copied" : "Copy"} ${entry.name} contract ID`}
                           className="sluice-btn inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 text-[12px] font-medium cursor-pointer"
                           style={{
                             backgroundColor: "var(--canvas)",

@@ -53,22 +53,38 @@ export async function openJudgeTour(store: HookStore) {
   };
   const html = () => renderToStaticMarkup(tree());
 
-  async function press(match: (element: ReactElement<Props>) => boolean) {
+  /** Presses without waiting for the work the press starts. */
+  function click(match: (element: ReactElement<Props>) => boolean) {
     const button = find(tree(), match);
     if (!button) throw new Error("button not found");
     (button.props.onClick as (event: { stopPropagation(): void }) => void)({ stopPropagation() {} });
+  }
+
+  async function press(match: (element: ReactElement<Props>) => boolean) {
+    click(match);
     await vi.waitFor(() => {
       if (/Syncing…|Executing Stage/.test(html())) throw new Error("still busy");
     });
   }
 
+  const byTestId = (testId: string) => (el: ReactElement<Props>) => el.props["data-testid"] === testId;
+
   return {
     html,
+    select: (stage: "01" | "02" | "03" | "04") => click(byTestId(`judge-stage-${stage}`)),
+    /** Presses the run button of the selected stage and returns while it is still running. */
+    start: (stage: "01" | "02" | "03" | "04") => click(byTestId(`judge-run-btn-${stage}`)),
     text: () => visibleText(html()),
     part: (testId: string) => elementByTestId(html(), testId),
     partText: (testId: string) => visibleText(elementByTestId(html(), testId)).trim(),
-    run: (stage: "01" | "02" | "03" | "04") =>
-      press((el) => el.props["data-testid"] === `judge-run-btn-${stage}`),
+    run: async (stage: "01" | "02" | "03" | "04") => {
+      const runButton = (el: ReactElement<Props>) => el.props["data-testid"] === `judge-run-btn-${stage}`;
+      // Only the selected stage and the one after it have a button; otherwise select first.
+      if (!find(tree(), runButton)) {
+        await press((el) => el.props["data-testid"] === `judge-stage-${stage}`);
+      }
+      await press(runButton);
+    },
     sync: () =>
       press((el) => el.type === "button" && renderToStaticMarkup(el).includes("Sync Live State")),
   };

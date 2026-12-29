@@ -3,15 +3,14 @@
 import { useState } from "react";
 import { ArrowUpRight, Play } from "lucide-react";
 import { TokenIcon } from "./TokenIcon";
+import { YOUTUBE_VIDEO_ID, YOUTUBE_WATCH_URL } from "./links";
 
-const YOUTUBE_VIDEO_ID = "YN8mNa0HR9g";
-const YOUTUBE_WATCH_URL = `https://youtu.be/${YOUTUBE_VIDEO_ID}`;
 const YOUTUBE_EMBED_URL = `https://www.youtube-nocookie.com/embed/${YOUTUBE_VIDEO_ID}?autoplay=1&rel=0`;
 
 const CHAPTERS = [
   { time: "00:00", label: "Exit Trap (-10.3%)" },
   { time: "00:23", label: "1-Tx Dutch Auction" },
-  { time: "00:48", label: "Live /judge Stages" },
+  { time: "00:48", label: "Live demo stages" },
   { time: "01:14", label: "SAC Clawback Lock" },
 ] as const;
 
@@ -43,18 +42,15 @@ export function DemoVideoSection() {
     <section
       aria-label="Sluice 2-minute walkthrough video"
       data-testid="home-demo-video-section"
-      className="space-y-4"
+      className="space-y-8"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <span className="sluice-tick" aria-hidden="true" />
-            <span className="sluice-eyebrow">2m 10s Product Walkthrough · 1080p60</span>
-          </div>
-          <h2
-            className="mt-2 text-[clamp(1.4rem,2.3vw,1.95rem)] font-medium leading-[1.12] tracking-[-0.025em]"
-            style={{ color: "var(--ink)" }}
-          >
+          <p className="sl-tag" data-reveal="rise">
+            <span>Video</span>
+            <span>2m 10s Product Walkthrough · 1080p60</span>
+          </p>
+          <h2 className="t-h2 mt-[18px] max-w-[820px]" data-reveal="rise">
             Watch live 1-tx settlement &amp; clawback auto-freeze on Testnet.
           </h2>
         </div>
@@ -64,12 +60,7 @@ export function DemoVideoSection() {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="home-demo-video-external"
-          className="sluice-btn inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-medium"
-          style={{
-            backgroundColor: "var(--surface)",
-            color: "var(--ink)",
-            border: "1px solid var(--line-strong)",
-          }}
+          className="sluice-btn sl-btn sl-btn-soft"
         >
           <span>Watch on YouTube</span>
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -77,12 +68,9 @@ export function DemoVideoSection() {
       </div>
 
       <div
-        className="rounded-[14px] p-2.5 sm:p-3.5 space-y-2.5"
-        style={{
-          backgroundColor: "var(--surface)",
-          border: "1px solid var(--line-strong)",
-          boxShadow: "var(--shadow-deep)",
-        }}
+        data-scrub="video"
+        className="space-y-2.5 rounded-[28px] p-2.5 sm:p-4"
+        style={{ backgroundColor: "var(--surface)" }}
       >
         {/* Top architectural bezel metadata bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-1.5 pt-0.5">
@@ -132,7 +120,7 @@ export function DemoVideoSection() {
 
         {/* 16:9 player viewport. On phones the poster is taller than 16:9, so it sets the height. */}
         <div
-          className={`relative w-full overflow-hidden rounded-[10px] ${playing ? "aspect-video" : "sm:aspect-video"}`}
+          className={`relative w-full overflow-hidden rounded-[18px] ${playing ? "aspect-video" : "sm:aspect-video"}`}
           style={{
             backgroundColor: "var(--canvas)",
             border: "1px solid var(--line)",
@@ -153,7 +141,6 @@ export function DemoVideoSection() {
               type="button"
               onClick={() => setPlaying(true)}
               data-testid="home-demo-video-play"
-              aria-label="Play Sluice 2 minute 10 second demo video"
               className="sluice-btn group relative block w-full cursor-pointer overflow-hidden p-0 text-left sm:h-full"
               style={{ backgroundColor: "var(--canvas)" }}
             >
@@ -241,8 +228,8 @@ export function DemoVideoSection() {
                   <span
                     className="inline-flex min-h-[54px] items-center gap-3 rounded-full py-2.5 pl-2.5 pr-6 text-[14.5px] font-medium"
                     style={{
-                      backgroundColor: "var(--nav-bg)",
-                      color: "var(--nav-ink)",
+                      backgroundColor: "var(--action-bg)",
+                      color: "var(--dark-ink)",
                       border: "1px solid var(--line-strong)",
                       boxShadow: "var(--shadow-deep)",
                     }}

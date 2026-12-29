@@ -1,0 +1,13 @@
+diff --git a/apps/web/src/components/JudgeTourClient.tsx b/apps/web/src/components/JudgeTourClient.tsx
+index 34766fd..37f8235 100644
+--- a/apps/web/src/components/JudgeTourClient.tsx
++++ b/apps/web/src/components/JudgeTourClient.tsx
+@@ -329,7 +329,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
+   const activeStageSpec =
+     STAGES.find((s) => s.id === selectedStage) ?? STAGES[0];
+   const activeResult = results[selectedStage];
+-  const runError = runErrors[selectedStage];
++  const runError = Object.values(runErrors).find(Boolean);
+   // The stage the spinner belongs to, which need not be the one on screen.
+   const runningSpec = STAGES.find((s) => s.id === runningStage);
+   const isFrozen = shownState.status === "Frozen";

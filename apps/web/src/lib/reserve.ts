@@ -17,5 +17,5 @@ export function reserveStatus(state: {
   if (BigInt(state.actualRwaBalance) < BigInt(state.recordedRwaBalance)) {
     return { standing: "mismatch", variant: "mismatch", label: "Reserve Mismatch", color: "var(--status-frozen)" };
   }
-  return { standing: "verified", variant: "active", label: "Active — Reserves Verified", color: "var(--status-active)" };
+  return { standing: "verified", variant: "active", label: "Reserves Verified", color: "var(--status-active)" };
 }

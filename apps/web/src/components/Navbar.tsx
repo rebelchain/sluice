@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ArrowUpRight, LogOut, Menu, Wallet, X } from "lucide-react";
+import { ArrowUpRight, LogOut, Menu, X } from "lucide-react";
 import { useWallet } from "./WalletProvider";
 import { truncateAddress } from "@/lib/format";
-
-const GITHUB_REPO_URL = "https://github.com/rebelchain/sluice";
+import { DEMO_MODE, SIMULATED_LABEL } from "@/demo/seed";
+import { GITHUB_REPO_URL } from "./links";
 
 function GitHubMark({ className }: { className?: string }) {
   return (
@@ -24,8 +24,7 @@ function GitHubMark({ className }: { className?: string }) {
 
 const NAV_LINKS = [
   { href: "/", label: "Overview", testId: "nav-link-home" },
-  { href: "/app", label: "Exit Desk", testId: "nav-link-app" },
-  { href: "/judge", label: "Judge Tour", testId: "nav-link-judge" },
+  { href: "/app", label: "Exit desk", testId: "nav-link-app" },
   { href: "/stats", label: "Reserves", testId: "nav-link-stats" },
 ] as const;
 
@@ -34,126 +33,84 @@ export function Navbar() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { address, connecting, connect, disconnect } = useWallet();
 
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+
   return (
-    <header className="fixed top-4 left-0 right-0 z-50 px-4 sm:px-6 pointer-events-none">
+    <header className="pointer-events-none fixed left-0 right-0 top-4 z-50 px-4 lg:top-5">
       <nav
         data-testid="nav-pill"
         aria-label="Primary navigation"
-        className="pointer-events-auto mx-auto flex max-w-[1060px] items-center justify-between gap-3 rounded-full px-4 py-2 sm:px-5"
-        style={{
-          backgroundColor: "var(--nav-bg)",
-          boxShadow: "var(--shadow-deep)",
-          border: "1px solid var(--line-strong)",
-        }}
+        className="pointer-events-auto relative mx-auto w-full overflow-hidden rounded-[18px] lg:w-max lg:max-w-full"
+        style={{ backgroundColor: "var(--nav-bg)", boxShadow: "var(--shadow-nav)" }}
       >
-        {/* Left: Brand + persistent network badge */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <Link
-            href="/"
-            className="flex min-h-[44px] lg:min-h-0 items-center gap-2 text-[15px] font-medium tracking-[-0.02em] whitespace-nowrap"
-            style={{ color: "var(--nav-ink)" }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/sluice-mark.svg"
-              alt=""
-              width={20}
-              height={20}
-              className="h-5 w-5 rounded-[5px] shrink-0"
-            />
-            <span>Sluice</span>
-          </Link>
+        <div className="flex items-center justify-between gap-2 p-2 pl-3 lg:gap-5">
+        <Link
+          href="/"
+          className="flex min-h-[44px] items-center gap-2 whitespace-nowrap text-[17px] font-semibold tracking-[-0.02em]"
+          style={{ color: "var(--ink)" }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/sluice-mark.svg" alt="" width={32} height={32} className="h-8 w-8 shrink-0" />
+          <span>Sluice</span>
           <span
-            className="tabular-nums inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium tracking-[0.12em] uppercase whitespace-nowrap"
-            style={{
-              backgroundColor: "var(--nav-chip-bg)",
-              color: "var(--nav-ink-muted)",
-              border: "1px solid rgba(242, 238, 232, 0.14)",
-            }}
+            className="rounded-[7px] px-1.5 py-0.5 text-[11px] font-medium tracking-normal max-[359px]:hidden"
+            style={{ backgroundColor: "var(--soft)", color: "var(--ink)" }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/protocols/stellar.svg"
-              alt=""
-              width={11}
-              height={11}
-              className="h-[11px] w-[11px] shrink-0"
-            />
-            <span>TESTNET · P30</span>
+            Testnet
           </span>
+        </Link>
+
+        <div className="hidden items-center gap-1 lg:flex">
+          {NAV_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              data-testid={item.testId}
+              aria-current={isActive(item.href) ? "page" : undefined}
+              className="sluice-btn inline-flex min-h-[44px] items-center whitespace-nowrap rounded-[12px] px-2.5 text-[15px] font-medium"
+              style={{ color: isActive(item.href) ? "var(--accent-text)" : "var(--ink)" }}
+            >
+              {item.label}
+            </Link>
+          ))}
         </div>
 
-        {/* Center: Desktop route links */}
-        <div className="hidden lg:flex items-center gap-1">
-          {NAV_LINKS.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                data-testid={item.testId}
-                className="sluice-btn rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap"
-                style={{
-                  color: active ? "var(--nav-ink)" : "var(--nav-ink-muted)",
-                  backgroundColor: active ? "rgba(242, 238, 232, 0.1)" : "transparent",
-                }}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Right: GitHub source link + Single solid pill CTA (Stellar Wallets Kit) */}
-        <div className="hidden lg:flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-1">
           <a
             href={GITHUB_REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
             data-testid="nav-github-link"
             aria-label="View Sluice source code on GitHub"
-            className="sluice-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium whitespace-nowrap"
-            style={{
-              backgroundColor: "rgba(242, 238, 232, 0.08)",
-              color: "var(--nav-ink)",
-              border: "1px solid rgba(242, 238, 232, 0.16)",
-            }}
+            className="sluice-btn hidden h-11 w-11 items-center justify-center rounded-[12px] lg:inline-flex"
+            style={{ color: "var(--ink)" }}
           >
-            <GitHubMark className="h-3.5 w-3.5 shrink-0" />
-            <span>GitHub</span>
+            <GitHubMark className="h-[18px] w-[18px] shrink-0" />
           </a>
           {address ? (
             <>
               <span
                 data-testid="nav-wallet-btn"
-                className="tabular-nums inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[12px] font-medium whitespace-nowrap"
-                style={{
-                  backgroundColor: "var(--nav-cta-bg)",
-                  color: "var(--nav-cta-ink)",
-                }}
+                className="tabular-nums inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-[14px] px-3 font-mono text-[12px] font-medium"
+                style={{ backgroundColor: "var(--action-bg)", color: "var(--dark-ink)" }}
               >
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: "var(--status-active)" }}
+                  style={{ backgroundColor: "var(--status-active-bg)" }}
                   aria-hidden="true"
                 />
-                {truncateAddress(address, 5, 4)}
+                {truncateAddress(address, 4, 4)}
               </span>
               <button
                 type="button"
                 onClick={() => void disconnect()}
                 aria-label="Disconnect wallet"
                 title="Disconnect wallet"
-                className="sluice-btn inline-flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
-                style={{
-                  backgroundColor: "rgba(242, 238, 232, 0.12)",
-                  color: "var(--nav-ink)",
-                }}
+                className="sluice-btn inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[12px]"
+                style={{ color: "var(--ink)" }}
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <LogOut className="h-4 w-4" aria-hidden="true" />
               </button>
             </>
           ) : (
@@ -162,133 +119,72 @@ export function Navbar() {
               onClick={() => void connect()}
               disabled={connecting}
               data-testid="nav-wallet-btn"
-              className="sluice-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap cursor-pointer disabled:opacity-65"
-              style={{
-                backgroundColor: "var(--nav-cta-bg)",
-                color: "var(--nav-cta-ink)",
-              }}
+              className="sluice-btn inline-flex min-h-[44px] cursor-pointer items-center whitespace-nowrap rounded-[14px] px-3.5 text-[15px] font-medium disabled:opacity-65"
+              style={{ backgroundColor: "var(--action-bg)", color: "var(--dark-ink)" }}
             >
-              <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{connecting ? "Connecting…" : "Connect Wallet"}</span>
+              {connecting ? "Connecting…" : "Connect wallet"}
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen((prev) => !prev)}
+            aria-expanded={drawerOpen}
+            aria-label={drawerOpen ? "Close navigation menu" : "Open navigation menu"}
+            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[12px] lg:hidden"
+            style={{ color: "var(--ink)" }}
+          >
+            {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
-
-        {/* Mobile menu toggle (>= 44x44px touch target) */}
-        <button
-          type="button"
-          onClick={() => setDrawerOpen((prev) => !prev)}
-          aria-expanded={drawerOpen}
-          aria-label={drawerOpen ? "Close navigation menu" : "Open navigation menu"}
-          className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
-          style={{ color: "var(--nav-ink)" }}
-        >
-          {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        </div>
+        {DEMO_MODE && (
+          // Part of the fixed navbar, so that the label is in every screenshot and covers no content.
+          <p
+            data-testid="demo-mode-label"
+            className="px-3 py-1 text-center text-[12px] font-medium leading-[18px]"
+            style={{ background: "var(--status-degraded-bg)", color: "var(--status-degraded)" }}
+          >
+            {SIMULATED_LABEL}
+          </p>
+        )}
+        <span aria-hidden="true" data-progress className="sl-progress" />
       </nav>
 
-      {/* Mobile drawer */}
       {drawerOpen && (
         <div
-          className="pointer-events-auto mx-auto mt-2 max-w-[1060px] rounded-[14px] p-3 lg:hidden"
-          style={{
-            backgroundColor: "var(--nav-bg)",
-            boxShadow: "var(--shadow-deep)",
-            border: "1px solid var(--line-strong)",
-          }}
+          className="pointer-events-auto mx-auto mt-2 flex flex-col gap-1 rounded-[18px] p-2 lg:hidden"
+          style={{ backgroundColor: "var(--nav-bg)", boxShadow: "var(--shadow-deep)" }}
         >
-          <div className="flex flex-col gap-1">
-            {NAV_LINKS.map((item) => {
-              const active =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex min-h-[44px] items-center justify-between rounded-[10px] px-3.5 text-[14px] font-medium"
-                  style={{
-                    color: active ? "var(--nav-ink)" : "var(--nav-ink-muted)",
-                    backgroundColor: active ? "rgba(242, 238, 232, 0.1)" : "transparent",
-                  }}
-                >
-                  <span>{item.label}</span>
-                  {active && (
-                    <span
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: "var(--accent)" }}
-                    />
-                  )}
-                </Link>
-              );
-            })}
-
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+          {NAV_LINKS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
               onClick={() => setDrawerOpen(false)}
-              data-testid="nav-github-link-mobile"
-              className="flex min-h-[44px] items-center justify-between rounded-[10px] px-3.5 text-[14px] font-medium"
+              aria-current={isActive(item.href) ? "page" : undefined}
+              className="flex min-h-[44px] items-center rounded-[12px] px-3.5 text-[15px] font-medium"
               style={{
-                color: "var(--nav-ink-muted)",
+                color: isActive(item.href) ? "var(--accent-text)" : "var(--ink)",
+                backgroundColor: isActive(item.href) ? "var(--surface)" : "transparent",
               }}
             >
-              <span className="inline-flex items-center gap-2">
-                <GitHubMark className="h-4 w-4 shrink-0" />
-                <span>GitHub Source</span>
-              </span>
-              <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </a>
-
-            {address ? (
-              <div className="mt-2 flex items-center gap-2">
-                <span
-                  className="tabular-nums flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-full px-4 font-mono text-[13px] font-medium"
-                  style={{
-                    backgroundColor: "var(--nav-cta-bg)",
-                    color: "var(--nav-cta-ink)",
-                  }}
-                >
-                  {truncateAddress(address, 6, 4)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void disconnect();
-                    setDrawerOpen(false);
-                  }}
-                  aria-label="Disconnect wallet"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
-                  style={{
-                    backgroundColor: "rgba(242, 238, 232, 0.14)",
-                    color: "var(--nav-ink)",
-                  }}
-                >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setDrawerOpen(false);
-                  void connect();
-                }}
-                disabled={connecting}
-                className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full px-4 text-[13px] font-medium cursor-pointer disabled:opacity-65"
-                style={{
-                  backgroundColor: "var(--nav-cta-bg)",
-                  color: "var(--nav-cta-ink)",
-                }}
-              >
-                <Wallet className="h-4 w-4" aria-hidden="true" />
-                <span>{connecting ? "Connecting…" : "Connect Wallet"}</span>
-              </button>
-            )}
-          </div>
+              {item.label}
+            </Link>
+          ))}
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setDrawerOpen(false)}
+            data-testid="nav-github-link-mobile"
+            className="flex min-h-[44px] items-center justify-between rounded-[12px] px-3.5 text-[15px] font-medium"
+            style={{ color: "var(--ink)" }}
+          >
+            <span className="inline-flex items-center gap-2">
+              <GitHubMark className="h-4 w-4 shrink-0" />
+              <span>GitHub Source</span>
+            </span>
+            <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </a>
         </div>
       )}
     </header>

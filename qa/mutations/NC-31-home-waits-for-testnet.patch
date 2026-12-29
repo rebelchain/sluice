@@ -1,0 +1,16 @@
+diff --git a/apps/web/src/app/page.tsx b/apps/web/src/app/page.tsx
+index 34e2829..f79a3fd 100644
+--- a/apps/web/src/app/page.tsx
++++ b/apps/web/src/app/page.tsx
+@@ -129,9 +129,10 @@ const FAQ_ITEMS = [
+   },
+ ] as const;
+ 
+-export default function HomePage() {
++export default async function HomePage() {
+   // Started once and not awaited here: only the parts that show a reading wait for it.
+   const snapshot = readExitBoardSnapshot(6500);
++  await snapshot;
+   return (
+     <div data-lively>
+       {/* 1. Hero */}
