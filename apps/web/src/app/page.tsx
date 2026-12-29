@@ -3,6 +3,7 @@ import { ArrowRight, ChevronDown, Play } from "lucide-react";
 import { SIMULATED_LABEL } from "@/demo/seed";
 import { readExitBoardSnapshot } from "@/lib/stellar";
 import { formatUsdFromStroops } from "@/lib/format";
+import { reserveStatus } from "@/lib/reserve";
 import { StatusBadge } from "@/components/StatusBadge";
 import { SettlementDiagram } from "@/components/SettlementDiagram";
 import { ExitSimulator } from "@/components/ExitSimulator";
@@ -122,7 +123,7 @@ const FAQ_ITEMS = [
 
 export default async function HomePage() {
   const snapshot = await readExitBoardSnapshot(6500);
-  const isFrozen = snapshot.protocolState.status === "Frozen";
+  const reserves = reserveStatus(snapshot.protocolState);
   const liveOracleUsd = snapshot.oraclePrice
     ? formatUsdFromStroops(snapshot.oraclePrice.price, 5)
     : "$0.99990";
@@ -140,8 +141,8 @@ export default async function HomePage() {
             <StatusBadge
               testId="home-protocol-status"
               simulated={isCached}
-              variant={isFrozen ? "frozen" : "active"}
-              label={isFrozen ? "Protocol Frozen" : "Active — Reserves Verified"}
+              variant={reserves.variant}
+              label={reserves.label}
             />
             {isCached && <StatusBadge variant="degraded" label={SIMULATED_LABEL} />}
           </div>

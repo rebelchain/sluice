@@ -12,15 +12,17 @@ import {
   Play,
   RefreshCw,
 } from "lucide-react";
-import { DEMO_MODE, DEMO_REASON } from "@/demo/seed";
+import { DEMO_MODE, DEMO_REASON, SIMULATED_LABEL } from "@/demo/seed";
 import {
   DEPLOYMENT,
   EXPLORER_BASE,
   readExitBoardSnapshot,
+  type DataSourceLabel,
   type ExitBoardSnapshot,
   type ProtocolStatusLabel,
 } from "@/lib/stellar";
 import { formatStroops, truncateAddress } from "@/lib/format";
+import { reserveStatus } from "@/lib/reserve";
 import { StatusBadge } from "./StatusBadge";
 import { TokenIcon, type AssetKey } from "./TokenIcon";
 
@@ -42,6 +44,11 @@ interface JudgeCompactState {
   orderCount: number;
   openOrderIds: number[];
   oraclePrice: string | null;
+}
+
+/** What the page shows, and whether those values came from Testnet. */
+interface JudgeShownState extends JudgeCompactState {
+  dataSource: DataSourceLabel;
 }
 
 interface JudgeRunResult {
@@ -128,8 +135,9 @@ const STAGES: StageSpec[] = [
   },
 ];
 
-function snapshotToCompact(snap: ExitBoardSnapshot): JudgeCompactState {
+function snapshotToCompact(snap: ExitBoardSnapshot): JudgeShownState {
   return {
+    dataSource: snap.dataSource,
     status: snap.protocolState.status,
     actualRwaBalance: snap.protocolState.actualRwaBalance,
     recordedRwaBalance: snap.protocolState.recordedRwaBalance,
@@ -147,19 +155,21 @@ function buildSimulatedFallback(
   current: JudgeCompactState,
   reason: string,
 ): JudgeRunResult {
+  // Each stage starts from what is on screen and changes it as the contract would: the clawback
+  // takes 2 mockUSDY, only a short vault freezes, and resume mints the shortfall before reopening.
   const after: JudgeCompactState = { ...current };
+  const owed = BigInt(current.recordedRwaBalance);
+  let vault = BigInt(current.actualRwaBalance);
   if (stage.id === "clawback") {
-    const actual = BigInt(current.actualRwaBalance);
-    const nextActual = actual >= 20_000_000n ? actual - 20_000_000n : 0n;
-    after.actualRwaBalance = nextActual.toString();
-  } else if (stage.id === "reconcile") {
-    after.status = "Frozen";
-    after.deficit = "20000000";
-  } else if (stage.id === "resume") {
-    after.status = "Active";
-    after.actualRwaBalance = current.recordedRwaBalance;
-    after.deficit = "0";
+    vault = vault >= 20_000_000n ? vault - 20_000_000n : 0n;
+  } else if (stage.id === "resume" && vault < owed) {
+    vault = owed;
   }
+  const deficit = owed > vault ? owed - vault : 0n;
+  if (stage.id === "reconcile" && deficit > 0n) after.status = "Frozen";
+  if (stage.id === "resume") after.status = "Active";
+  after.actualRwaBalance = vault.toString();
+  after.deficit = deficit.toString();
 
   return {
     mode: "simulated",
@@ -187,7 +197,7 @@ interface JudgeTourClientProps {
 }
 
 export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
-  const [liveState, setLiveState] = useState<JudgeCompactState>(() =>
+  const [shownState, setShownState] = useState<JudgeShownState>(() =>
     snapshotToCompact(initialSnapshot),
   );
   const [selectedStage, setSelectedStage] = useState<JudgeScenario>("fill_exit");
@@ -205,7 +215,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
     setRefreshing(true);
     try {
       const snap = await readExitBoardSnapshot(6500);
-      setLiveState(snapshotToCompact(snap));
+      setShownState(snapshotToCompact(snap));
     } finally {
       setRefreshing(false);
     }
@@ -228,9 +238,13 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
       if (runningStage !== null) return;
       setSelectedStage(stage.id);
       setRunError(null);
-      if (DEMO_MODE) {
-        const simResult = buildSimulatedFallback(stage, liveState, DEMO_REASON);
+      const showSimulated = (reason: string) => {
+        const simResult = buildSimulatedFallback(stage, shownState, reason);
         setResults((prev) => ({ ...prev, [stage.id]: simResult }));
+        setShownState({ ...simResult.afterState, dataSource: "simulated" });
+      };
+      if (DEMO_MODE) {
+        showSimulated(DEMO_REASON);
         return;
       }
       setRunningStage(stage.id);
@@ -263,36 +277,31 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
             durationMs: payload.durationMs ?? 0,
           };
           setResults((prev) => ({ ...prev, [stage.id]: result }));
-          setLiveState(payload.afterState);
+          setShownState({ ...payload.afterState, dataSource: "live" });
           return;
         }
 
         if (payload.fallbackAllowed) {
-          const simResult = buildSimulatedFallback(
-            stage,
-            liveState,
-            payload.error ?? "Server-side JUDGE_* credentials not configured",
-          );
-          setResults((prev) => ({ ...prev, [stage.id]: simResult }));
+          showSimulated(payload.error ?? "Server-side JUDGE_* credentials not configured");
           return;
         }
 
         setRunError(payload.error ?? `Stage ${stage.index} failed with HTTP ${res.status}`);
       } catch (err) {
-        const reason = err instanceof Error ? err.message : "Network timeout";
-        const simResult = buildSimulatedFallback(stage, liveState, reason);
-        setResults((prev) => ({ ...prev, [stage.id]: simResult }));
+        showSimulated(err instanceof Error ? err.message : "Network timeout");
       } finally {
         setRunningStage(null);
       }
     },
-    [liveState, runningStage],
+    [shownState, runningStage],
   );
 
   const activeStageSpec =
     STAGES.find((s) => s.id === selectedStage) ?? STAGES[0];
   const activeResult = results[selectedStage];
-  const isFrozen = liveState.status === "Frozen";
+  const isFrozen = shownState.status === "Frozen";
+  const reserves = reserveStatus(shownState);
+  const isSimulated = shownState.dataSource === "simulated";
 
   return (
     <div className="sluice-container space-y-6">
@@ -315,8 +324,8 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                 Protocol Frozen — Clawback Deficit Detected
               </p>
               <p className="tabular-nums mt-0.5 text-[13px]">
-                On-chain deficit:{" "}
-                <strong>{formatStroops(liveState.deficit, 4)} mockUSDY</strong>. Run Stage{" "}
+                {isSimulated ? `${SIMULATED_LABEL} deficit:` : "On-chain deficit:"}{" "}
+                <strong>{formatStroops(shownState.deficit, 4)} mockUSDY</strong>. Run Stage{" "}
                 <strong>04</strong> below to replenish reserves and restore Active status.
               </p>
             </div>
@@ -344,10 +353,11 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
         <div className="flex flex-wrap items-center gap-2.5">
           <StatusBadge
             testId="judge-protocol-status"
-            simulated={DEMO_MODE}
-            variant={isFrozen ? "frozen" : "active"}
-            label={isFrozen ? "Protocol Frozen" : "Active — Reserves Verified"}
+            simulated={isSimulated}
+            variant={reserves.variant}
+            label={reserves.label}
           />
+          {isSimulated && <StatusBadge variant="degraded" label={SIMULATED_LABEL} />}
           <button
             type="button"
             onClick={() => void handleRefreshState()}
@@ -575,9 +585,14 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
             </div>
 
             {/* Live On-Chain Snapshot Bar */}
+            {isSimulated && (
+              <div data-testid="judge-state-source">
+                <StatusBadge variant="degraded" label={SIMULATED_LABEL} />
+              </div>
+            )}
             <div
               data-testid="judge-state-bar"
-              data-demo={DEMO_MODE ? "simulated" : undefined}
+              data-demo={isSimulated ? "simulated" : undefined}
               className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
             >
               <div
@@ -590,11 +605,9 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                 <p className="sluice-eyebrow">Status</p>
                 <p
                   className="mt-1 text-[15px] font-medium"
-                  style={{
-                    color: isFrozen ? "var(--status-frozen)" : "var(--status-active)",
-                  }}
+                  style={{ color: reserves.color }}
                 >
-                  {liveState.status}
+                  {shownState.status}
                 </p>
               </div>
               <div
@@ -606,7 +619,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
               >
                 <p className="sluice-eyebrow">Actual Vault</p>
                 <p className="tabular-nums mt-1 text-[15px] font-medium" style={{ color: "var(--ink)" }}>
-                  {formatStroops(liveState.actualRwaBalance, 2)}
+                  {formatStroops(shownState.actualRwaBalance, 2)}
                 </p>
                 <p className="font-mono text-[10px]" style={{ color: "var(--ink-dim)" }}>
                   actual_rwa_balance
@@ -621,7 +634,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
               >
                 <p className="sluice-eyebrow">Owed to Sellers</p>
                 <p className="tabular-nums mt-1 text-[15px] font-medium" style={{ color: "var(--ink)" }}>
-                  {formatStroops(liveState.recordedRwaBalance, 2)}
+                  {formatStroops(shownState.recordedRwaBalance, 2)}
                 </p>
                 <p className="font-mono text-[10px]" style={{ color: "var(--ink-dim)" }}>
                   recorded_rwa_balance
@@ -639,12 +652,12 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                   className="tabular-nums mt-1 text-[15px] font-medium"
                   style={{
                     color:
-                      BigInt(liveState.deficit) > 0n
+                      BigInt(shownState.deficit) > 0n
                         ? "var(--status-frozen)"
                         : "var(--ink)",
                   }}
                 >
-                  {formatStroops(liveState.deficit, 2)}
+                  {formatStroops(shownState.deficit, 2)}
                 </p>
               </div>
             </div>
@@ -679,7 +692,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                       border: "1px solid var(--status-degraded-border)",
                     }}
                   >
-                    <strong>Simulated Mode:</strong> {activeResult.simulatedReason}
+                    <strong>{SIMULATED_LABEL}:</strong> {activeResult.simulatedReason}
                   </div>
                 )}
 
@@ -732,12 +745,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                       <span style={{ color: "var(--ink-dim)" }}>Recorded Deficit</span>
                       <span
                         className="tabular-nums font-medium"
-                        style={{
-                          color:
-                            BigInt(activeResult.afterState.deficit) > 0n
-                              ? "var(--status-frozen)"
-                              : "var(--status-active)",
-                        }}
+                        style={{ color: reserveStatus(activeResult.afterState).color }}
                       >
                         {formatStroops(activeResult.beforeState.deficit, 4)} &rarr;{" "}
                         {formatStroops(activeResult.afterState.deficit, 4)} mockUSDY

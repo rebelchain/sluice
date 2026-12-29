@@ -5,6 +5,7 @@ export type BadgeVariant =
   | "auction"
   | "degraded"
   | "frozen"
+  | "mismatch"
   | "filled"
   | "cancelled";
 
@@ -52,6 +53,13 @@ const VARIANT_CONFIG: Record<
     bg: "var(--status-frozen-bg)",
     border: "var(--status-frozen-border)",
     Icon: OctagonAlert,
+  },
+  mismatch: {
+    defaultLabel: "Reserve Mismatch",
+    color: "var(--status-frozen)",
+    bg: "var(--status-frozen-bg)",
+    border: "var(--status-frozen-border)",
+    Icon: AlertTriangle,
   },
   filled: {
     defaultLabel: "Filled",

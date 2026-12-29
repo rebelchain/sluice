@@ -42,6 +42,7 @@ import {
   formatUsdFromStroops,
   truncateAddress,
 } from "@/lib/format";
+import { reserveStatus } from "@/lib/reserve";
 import { StatusBadge } from "./StatusBadge";
 import { OracleHealthStrip } from "./OracleHealthStrip";
 import { DutchAuctionCurve } from "./DutchAuctionCurve";
@@ -154,9 +155,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
 
   const isFrozen = snapshot.protocolState.status === "Frozen";
   const isSimulated = snapshot.dataSource === "simulated";
-  const reservesMatch =
-    BigInt(snapshot.protocolState.actualRwaBalance) >=
-    BigInt(snapshot.protocolState.recordedRwaBalance);
+  const reserves = reserveStatus(snapshot.protocolState);
   const txBusy =
     txStage === "simulating" ||
     txStage === "awaiting_signature" ||
@@ -321,14 +320,8 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
           <StatusBadge
             testId="app-protocol-status"
             simulated={isSimulated}
-            variant={isFrozen ? "frozen" : "active"}
-            label={
-              isFrozen
-                ? "Protocol Frozen"
-                : reservesMatch
-                  ? "Active — Reserves Verified"
-                  : "Reserve Mismatch"
-            }
+            variant={reserves.variant}
+            label={reserves.label}
           />
           <button
             type="button"
@@ -596,7 +589,7 @@ export function ExitBoardClient({ initialSnapshot }: ExitBoardClientProps) {
                   <span className="sluice-eyebrow">Escrow Reserve Invariant</span>
                   <ShieldCheck
                     className="h-4 w-4"
-                    style={{ color: reservesMatch ? "var(--status-active)" : "var(--status-frozen)" }}
+                    style={{ color: reserves.color }}
                     aria-hidden="true"
                   />
                 </div>

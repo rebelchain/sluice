@@ -32,6 +32,7 @@ import {
   type TxSubmissionReceipt,
 } from "@/lib/stellar-tx";
 import { formatStroops, truncateAddress } from "@/lib/format";
+import { reserveStatus } from "@/lib/reserve";
 import { useWallet } from "./WalletProvider";
 import { StatusBadge } from "./StatusBadge";
 import { OracleHealthStrip } from "./OracleHealthStrip";
@@ -168,6 +169,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
   const actualBig = BigInt(snapshot.protocolState.actualRwaBalance);
   const recordedBig = BigInt(snapshot.protocolState.recordedRwaBalance);
   const liveShortfall = recordedBig > actualBig ? recordedBig - actualBig : 0n;
+  const reserves = reserveStatus(snapshot.protocolState);
   const reconcileBusy =
     reconcileStage === "simulating" ||
     reconcileStage === "awaiting_signature" ||
@@ -274,8 +276,8 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
           <StatusBadge
             testId="stats-protocol-status"
             simulated={isSimulated}
-            variant={isFrozen ? "frozen" : "active"}
-            label={isFrozen ? "Protocol Frozen" : "Active — Reserves Verified"}
+            variant={reserves.variant}
+            label={reserves.label}
           />
           <button
             type="button"
@@ -403,12 +405,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
             <p className="sluice-eyebrow">Live Deficit</p>
             <p
               className="tabular-nums mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
-              style={{
-                color:
-                  BigInt(snapshot.protocolState.deficit) > 0n || liveShortfall > 0n
-                    ? "var(--status-frozen)"
-                    : "var(--status-active)",
-              }}
+              style={{ color: reserves.color }}
             >
               {formatStroops(
                 liveShortfall > 0n ? liveShortfall : snapshot.protocolState.deficit,
@@ -429,9 +426,7 @@ export function StatsClient({ initialSnapshot }: StatsClientProps) {
             <p className="sluice-eyebrow">Circuit Breaker</p>
             <p
               className="mt-2 text-[clamp(1.25rem,2vw,1.625rem)] font-medium leading-[1.1]"
-              style={{
-                color: isFrozen ? "var(--status-frozen)" : "var(--status-active)",
-              }}
+              style={{ color: reserves.color }}
             >
               {snapshot.protocolState.status}
             </p>
