@@ -2,37 +2,16 @@
 
 import { useState } from "react";
 import { ArrowUpRight, Play } from "lucide-react";
-import { TokenIcon } from "./TokenIcon";
 import { YOUTUBE_VIDEO_ID, YOUTUBE_WATCH_URL } from "./links";
 
 const YOUTUBE_EMBED_URL = `https://www.youtube-nocookie.com/embed/${YOUTUBE_VIDEO_ID}?autoplay=1&rel=0`;
 
 const CHAPTERS = [
-  { time: "00:00", label: "Exit Trap (-10.3%)" },
-  { time: "00:23", label: "1-Tx Dutch Auction" },
-  { time: "00:48", label: "Live demo stages" },
-  { time: "01:14", label: "SAC Clawback Lock" },
-] as const;
-
-const POSTER_PILLARS = [
-  {
-    step: "ACT 01",
-    metric: "-10.3% → 0.50%",
-    title: "Dutch Auction Exit",
-    detail: "Saves ~$11,284 on 100k USDY vs. thin AMM pools",
-  },
-  {
-    step: "ACT 02",
-    metric: "≤ 150 bps",
-    title: "Dual-Oracle Guard",
-    detail: "Reflector 14dp + Chainlink 18dp cross-checked",
-  },
-  {
-    step: "ACT 03",
-    metric: "1-Block Lock",
-    title: "SAC Clawback Circuit Breaker",
-    detail: "Live Stage 01–04 Soroban Testnet execution",
-  },
+  { time: "0:00", label: "The problem" },
+  { time: "0:17", label: "The price drops" },
+  { time: "0:31", label: "The vault locks" },
+  { time: "0:53", label: "On Testnet" },
+  { time: "1:10", label: "Today" },
 ] as const;
 
 export function DemoVideoSection() {
@@ -40,7 +19,7 @@ export function DemoVideoSection() {
 
   return (
     <section
-      aria-label="Sluice 2-minute walkthrough video"
+      aria-label="Sluice demo film"
       data-testid="home-demo-video-section"
       className="space-y-8"
     >
@@ -48,10 +27,10 @@ export function DemoVideoSection() {
         <div>
           <p className="sl-tag" data-reveal="rise">
             <span>Video</span>
-            <span>2m 10s Product Walkthrough · 1080p60</span>
+            <span>1m 21s film · 1080p60</span>
           </p>
           <h2 className="t-h2 mt-[18px] max-w-[820px]" data-reveal="rise">
-            Watch live 1-tx settlement &amp; the clawback safety lock on Testnet.
+            See the vault lock when the issuer takes tokens back.
           </h2>
         </div>
 
@@ -84,7 +63,7 @@ export function DemoVideoSection() {
               className="h-[18px] w-[18px] rounded-[4px] shrink-0"
             />
             <span className="text-[12.5px] font-medium" style={{ color: "var(--ink)" }}>
-              Sluice Demo Walkthrough
+              Sluice demo film
             </span>
             <span
               className="tabular-nums rounded-full px-2 py-0.5 font-mono text-[10.5px] font-medium"
@@ -94,7 +73,7 @@ export function DemoVideoSection() {
                 border: "1px solid var(--line)",
               }}
             >
-              02:10 · Testnet P30
+              1:21 · Testnet
             </span>
           </div>
 
@@ -118,9 +97,9 @@ export function DemoVideoSection() {
           </div>
         </div>
 
-        {/* 16:9 player viewport. On phones the poster is taller than 16:9, so it sets the height. */}
+        {/* 16:9 player viewport */}
         <div
-          className={`relative w-full overflow-hidden rounded-[18px] ${playing ? "aspect-video" : "sm:aspect-video"}`}
+          className="relative aspect-video w-full overflow-hidden rounded-[18px]"
           style={{
             backgroundColor: "var(--canvas)",
             border: "1px solid var(--line)",
@@ -130,7 +109,7 @@ export function DemoVideoSection() {
             <iframe
               data-testid="home-demo-video-iframe"
               src={YOUTUBE_EMBED_URL}
-              title="Sluice — 24/7 Instant RWA Exit & SAC Clawback Safety Lock Demo"
+              title="Sluice demo film"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               referrerPolicy="strict-origin-when-cross-origin"
               allowFullScreen
@@ -141,178 +120,32 @@ export function DemoVideoSection() {
               type="button"
               onClick={() => setPlaying(true)}
               data-testid="home-demo-video-play"
-              className="sluice-btn group relative block w-full cursor-pointer overflow-hidden p-0 text-left sm:h-full"
-              style={{ backgroundColor: "var(--canvas)" }}
+              className="sluice-btn group relative block h-full w-full cursor-pointer overflow-hidden p-0 text-left"
+              style={{ backgroundColor: "var(--dark)" }}
             >
-              {/* Deterministic Warm Limestone 1px architectural grid */}
-              <svg
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 h-full w-full"
-              >
-                <defs>
-                  <pattern
-                    id="sluice-video-grid"
-                    width="56"
-                    height="56"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path
-                      d="M 56 0 L 0 0 0 56"
-                      fill="none"
-                      stroke="var(--line-subtle)"
-                      strokeWidth="1"
-                    />
-                  </pattern>
-                </defs>
-                <rect width="100%" height="100%" fill="url(#sluice-video-grid)" />
-              </svg>
-
-              {/* Soft warm terracotta radial focal glow */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    "radial-gradient(ellipse at 50% 44%, rgba(168, 98, 64, 0.16) 0%, rgba(168, 98, 64, 0.04) 45%, transparent 75%)",
-                }}
+              {/* A frame of the film itself. The play button sits between the vault and the words. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/video/demo-poster.webp"
+                alt="A frame of the film: the vault is locked, two tokens are missing, no trade goes through."
+                width={1600}
+                height={900}
+                loading="lazy"
+                decoding="async"
+                className="block h-full w-full object-cover"
               />
-
-              {/* Centered Editorial Poster Composition */}
-              <div className="relative z-10 flex w-full flex-col justify-between p-4 max-sm:gap-4 sm:h-full sm:p-7 lg:p-9">
-                {/* Top strip inside poster */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11.5px] font-medium"
-                    style={{
-                      backgroundColor: "var(--surface)",
-                      color: "var(--ink)",
-                      border: "1px solid var(--line-strong)",
-                    }}
-                  >
-                    <TokenIcon asset="sluice" size="xs" />
-                    <span>Sluice · Stellar Soroban Protocol 30</span>
-                  </div>
-
-                  <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1"
-                    style={{
-                      backgroundColor: "var(--surface)",
-                      border: "1px solid var(--line)",
-                    }}
-                  >
-                    <TokenIcon asset="usdy" size="xs" roundedFull />
-                    <TokenIcon asset="usdc" size="xs" roundedFull />
-                    <TokenIcon asset="reflector" size="xs" roundedFull />
-                    <TokenIcon asset="chainlink" size="xs" />
-                    <span className="ml-1 font-mono text-[11px]" style={{ color: "var(--ink-dim)" }}>
-                      2 contracts, 4 it uses
-                    </span>
-                  </div>
-                </div>
-
-                {/* Center: Headline + Primary Tactile Play Pill */}
-                <div className="my-auto flex flex-col items-center text-center space-y-4 sm:space-y-5">
-                  <div className="space-y-1.5 max-w-[36rem] px-2">
-                    <p
-                      className="font-mono text-[11px] uppercase tracking-[0.18em]"
-                      style={{ color: "var(--accent-text)" }}
-                    >
-                      Full Live Testnet Demo · 1920×1080 @60fps
-                    </p>
-                    <p
-                      className="text-[clamp(1.25rem,2.6vw,2.15rem)] font-medium leading-[1.12] tracking-[-0.025em]"
-                      style={{ color: "var(--ink)" }}
-                    >
-                      24/7 T+0 RWA Exits. Clawback-Safe by Design.
-                    </p>
-                  </div>
-
-                  <span
-                    className="inline-flex min-h-[54px] items-center gap-3 rounded-full py-2.5 pl-2.5 pr-6 text-[14.5px] font-medium"
-                    style={{
-                      backgroundColor: "var(--action-bg)",
-                      color: "var(--dark-ink)",
-                      border: "1px solid var(--line-strong)",
-                      boxShadow: "var(--shadow-deep)",
-                    }}
-                  >
-                    <span
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full shrink-0"
-                      style={{
-                        backgroundColor: "var(--accent)",
-                        color: "var(--accent-ink)",
-                      }}
-                    >
-                      <Play className="h-4 w-4 fill-current translate-x-[1px]" aria-hidden="true" />
-                    </span>
-                    <span>Play Walkthrough (2:10)</span>
-                  </span>
-                </div>
-
-                {/* Bottom: 3-Act Architectural Summary Cards (desktop/tablet) + mobile status bar */}
-                <div>
-                  <div className="hidden md:grid grid-cols-3 gap-3">
-                    {POSTER_PILLARS.map((item) => (
-                      <div
-                        key={item.step}
-                        className="rounded-[10px] px-3.5 py-2.5"
-                        style={{
-                          backgroundColor: "var(--surface)",
-                          border: "1px solid var(--line)",
-                        }}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className="font-mono text-[10px] font-semibold tracking-[0.14em]"
-                            style={{ color: "var(--ink-dim)" }}
-                          >
-                            {item.step}
-                          </span>
-                          <span
-                            className="tabular-nums font-mono text-[11px] font-semibold"
-                            style={{ color: "var(--accent-text)" }}
-                          >
-                            {item.metric}
-                          </span>
-                        </div>
-                        <p
-                          className="mt-1 text-[13px] font-medium truncate"
-                          style={{ color: "var(--ink)" }}
-                        >
-                          {item.title}
-                        </p>
-                        <p
-                          className="text-[11.5px] truncate"
-                          style={{ color: "var(--ink-secondary)" }}
-                        >
-                          {item.detail}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="flex md:hidden items-center justify-between gap-2">
-                    <span
-                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-medium"
-                      style={{
-                        backgroundColor: "var(--surface)",
-                        color: "var(--ink)",
-                        border: "1px solid var(--line-strong)",
-                      }}
-                    >
-                      <span
-                        className="h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: "var(--status-active)" }}
-                      />
-                      <span>Stages 01–04 Live · Zero Wallet</span>
-                    </span>
-                    <span
-                      className="font-mono text-[11px]"
-                      style={{ color: "var(--ink-dim)" }}
-                    >
-                      youtu.be/YN8mNa0HR9g
-                    </span>
-                  </div>
-                </div>
-              </div>
+              <span
+                className="absolute bottom-3 left-1/2 inline-flex min-h-[44px] -translate-x-1/2 items-center gap-2.5 whitespace-nowrap rounded-full py-1.5 pl-1.5 pr-5 text-[14px] font-medium sm:bottom-8 sm:min-h-[54px] sm:gap-3 sm:py-2.5 sm:pl-2.5 sm:pr-6 sm:text-[14.5px]"
+                style={{ backgroundColor: "var(--surface)", color: "var(--ink)", boxShadow: "var(--shadow-deep)" }}
+              >
+                <span
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9"
+                  style={{ backgroundColor: "var(--accent)", color: "var(--accent-ink)" }}
+                >
+                  <Play className="h-4 w-4 translate-x-[1px] fill-current" aria-hidden="true" />
+                </span>
+                <span>Play film (1:21)</span>
+              </span>
             </button>
           )}
         </div>
