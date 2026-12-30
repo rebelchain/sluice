@@ -1,9 +1,9 @@
-# Web
+# Sluice web app
 
-Frontend demo.
+Next.js app for the pages `/`, `/app`, `/judge`, `/stats` and the route `/api/judge/run`.
 
-Sebelum implementasi:
+```bash
+npm ci && npm run dev
+```
 
-- Ikuti demo 3 menit di `.context/SCOPE.md`.
-- Gunakan contract dan API dari `.context/CONTRACTS.md`.
-- Pastikan failure state dan loading state mudah dipahami juri.
+Open `http://localhost:3000`. No environment variable is needed; the optional ones are listed in [.env.example](.env.example). Tests: `npm test`. Setup and limits: [main README](../../README.md).
