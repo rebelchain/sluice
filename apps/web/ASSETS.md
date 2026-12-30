@@ -27,6 +27,12 @@ All visual brand marks, token icons, and protocol logos bundled under `apps/web/
 | `public/protocols/reflector.png` | Reflector SEP-40 Oracle | PNG (`128x128`) | `https://avatars.githubusercontent.com/u/133155245?v=4` | Reflector Oracle organization mark |
 | `public/protocols/aquarius.png` | Aquarius Stellar AMM | PNG (`128x128`) | `https://aqua.network/assets/img/aqua-logo.png` | Aquarius Network brand mark (benchmark comparison reference) |
 
+## Video poster (`public/video/`)
+
+| Path | Format | Source | License / Terms |
+| :--- | :--- | :--- | :--- |
+| `public/video/demo-poster.webp` | WebP (`16:9`) | One frame of the Sluice demo film, drawn from code with Remotion and Three.js | MIT (same as repository) |
+
 ## Fonts (`src/app/fonts/`)
 
 Latin subsets of the variable fonts, as served by Google Fonts. Each license text is next to its font.

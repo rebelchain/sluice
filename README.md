@@ -13,7 +13,7 @@ It is for people who hold real-world assets (RWAs, such as US Treasury bills iss
   3. **Safety lock:** one call freezes the protocol, and the page shows **Protocol Frozen**.
   4. **Cover and reopen:** the issuer puts the tokens back, and only then the admin reopens it.
 - **Exit desk:** https://sluice-fawn.vercel.app/app and **Reserves:** https://sluice-fawn.vercel.app/stats
-- **Video (2m10s):** https://youtu.be/YN8mNa0HR9g. It was recorded before the current screen design.
+- **Video (1m21s):** https://youtu.be/or0wgBY1tVE. Scenes marked "Illustrative" are animation; the app footage is a real Testnet recording of `/judge`.
 
 ![Sluice home page: USDC in 5 seconds, not Monday](docs/assets/sluice-preview.png)
 
