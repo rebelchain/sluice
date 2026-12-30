@@ -7,7 +7,7 @@ Sluice is a Stellar Testnet app (Soroban, Protocol 30) where holders of tokenize
 - **App:** https://sluice-fawn.vercel.app
 - **Live demo:** https://sluice-fawn.vercel.app/judge (four stages with real Testnet transactions: Instant exit, Issuer pulls back, Safety lock, Cover and reopen)
 - **Exit desk and Reserves:** https://sluice-fawn.vercel.app/app and https://sluice-fawn.vercel.app/stats
-- **Video:** https://youtu.be/YN8mNa0HR9g (recorded before the current screen design)
+- **Video:** https://youtu.be/or0wgBY1tVE (1m21s; animation plus a real Testnet recording of `/judge`)
 
 ## Who it is for
 
