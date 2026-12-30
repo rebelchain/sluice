@@ -8,7 +8,7 @@ This repository was developed with AI coding assistance (Antigravity) under huma
 - **Web frontend and API (`apps/web/`):** AI assisted in scaffolding the Next.js App Router pages (`/`, `/app`, `/judge`, `/stats`), Stellar Wallets Kit integration, the server-side `/api/judge/run` relay, and Gate D4 visual QA polish.
 - **Verification and documentation (`scripts/`, `docs/`, `README.md`):** AI assisted in authoring verification scripts (`scripts/verify.sh`, `scripts/check-hygiene.mjs`) and technical documentation, grounded strictly in live Testnet deployment manifests (`deployments/testnet.json`) and executed command outputs.
 
-Claude Code was used for the later changes to reserve status and simulation labels, demo mode, small-screen layout, the 58 web tests in `apps/web/tests/`, the added contract tests, and the 32 negative controls in `qa/mutations/` run by `scripts/negative-controls.sh`. The current look of the app and its motion were also built with help from Claude Code. The layout is inspired by the Saro website template for Framer by Viyako Design; none of Saro's code or assets is used.
+Claude Code was used for the later changes to reserve status and simulation labels, demo mode, small-screen layout, the 62 web tests in `apps/web/tests/`, the added contract tests, and the 33 negative controls in `qa/mutations/` run by `scripts/negative-controls.sh`. The current look of the app and its motion were also built with help from Claude Code. The layout is inspired by the Saro website template for Framer by Viyako Design; none of Saro's code or assets is used.
 
 ## Human oversight and custody
 

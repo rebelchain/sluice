@@ -137,13 +137,13 @@ bash scripts/verify.sh
 
 It runs `cargo test --workspace` (15 contract tests), checks the WASM files (or skips that step, see above), installs web dependencies if they are missing, runs `npx tsc --noEmit` and `npm run build`, and runs the repository hygiene check, which needs a network connection.
 
-`scripts/verify.sh` does not run the next two. Web tests (58, Vitest):
+`scripts/verify.sh` does not run the next two. Web tests (62, Vitest):
 
 ```bash
 npm --prefix apps/web ci && npm --prefix apps/web test
 ```
 
-Negative controls (32):
+Negative controls (33):
 
 ```bash
 bash scripts/negative-controls.sh

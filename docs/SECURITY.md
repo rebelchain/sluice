@@ -36,7 +36,7 @@ Running `cargo test --workspace` executes 15 tests across both contracts (15 pas
   - `test_allowlist_setters_require_admin_auth`
   - `test_open_exit_rejects_invalid_amount_and_duration`
 
-The web app has 58 tests in 11 files in `apps/web/tests/` (`npm --prefix apps/web test`). They cover:
+The web app has 62 tests in 12 files in `apps/web/tests/` (`npm --prefix apps/web test`). They cover:
 
 - demo mode: the same result on every run, no network calls, no transactions;
 - `Simulated / Cached` labels on cached values;
@@ -44,11 +44,12 @@ The web app has 58 tests in 11 files in `apps/web/tests/` (`npm --prefix apps/we
 - simulated `/judge` stages that build on each other, and naming the stage that is running or failed;
 - the home page animation following what the contract does;
 - pages showing no figure or reserve claim while Testnet has not answered, and reading again after a failed read;
-- the exit desk: open and finished orders, and the state without a price.
+- the exit desk: open and finished orders, and the state without a price;
+- the amount stage 02 says the issuer took, when the server opened an order or reopened the protocol first.
 
-`bash scripts/negative-controls.sh` applies 32 patches from [qa/mutations/](../qa/mutations/README.md) to the contracts and the web app. Each patch must make its test fail, and the test must pass again once the patch is reverted. `scripts/verify.sh` runs neither the web tests nor the negative controls.
+`bash scripts/negative-controls.sh` applies 33 patches from [qa/mutations/](../qa/mutations/README.md) to the contracts and the web app. Each patch must make its test fail, and the test must pass again once the patch is reverted. `scripts/verify.sh` runs neither the web tests nor the negative controls.
 
-The counts above are from runs on commit `db6f13b`.
+The counts above are from runs on commit `df7dfac`.
 
 ## Audit status
 

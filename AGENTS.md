@@ -51,14 +51,14 @@ Sellers who need USDC now instead of after a bank wire, buyers who want a discou
 - **Clone:** `git clone https://github.com/rebelchain/sluice.git && cd sluice`
 - **Start the demo (`http://localhost:3000`):** `npm --prefix apps/web ci && npm --prefix apps/web run dev`
 - **Full checks (also need Rust, `wasm32v1-none`; the WASM step needs Stellar CLI v30+):** `bash scripts/verify.sh`
-- **Web tests (58, Vitest):** `npm --prefix apps/web ci && npm --prefix apps/web test`
+- **Web tests (62, Vitest):** `npm --prefix apps/web ci && npm --prefix apps/web test`
 - **Contract tests (15):** `cargo test --workspace`
-- **Negative controls (32, needs a clean tree and `python3`):** `bash scripts/negative-controls.sh`. The patches in `qa/mutations/` are deliberate damage used to test the tests.
+- **Negative controls (33, needs a clean tree and `python3`):** `bash scripts/negative-controls.sh`. The patches in `qa/mutations/` are deliberate damage used to test the tests.
 - **Optional server-only env vars** (`apps/web/.env.example`): `JUDGE_ADMIN_SECRET`, `JUDGE_ISSUER_SECRET`, `JUDGE_HOLDER_SECRET`, `JUDGE_LP_SECRET`, only to send real transactions from a local `/judge`.
 
 ## Real, simulated, not finished
 
-- **Real on Testnet:** our two contracts (`sluice-settlement`, `price-adapter`), which use four contracts we did not write as code (`mockUSDY` SAC, `USDC` SAC, Reflector, Chainlink); the live reads on `/`, `/app`, `/stats`, `/judge`; the live demo transactions on the live site.
+- **Real on Testnet:** our two contracts (`sluice-settlement`, `price-adapter`). They use four contracts whose code we did not write (`mockUSDY` SAC, `USDC` SAC, Reflector, Chainlink). Also real: the live reads on `/`, `/app`, `/stats`, `/judge`; the live demo transactions on the live site.
 - **Stand-ins:** `mockUSDY` instead of Ondo USDY, and a `USDC/USD` price feed because USDY has no Testnet feed.
 - **Simulated (labeled):** `/judge` stage runs on a local server without `JUDGE_*` keys (reads stay live), demo mode, and cached values when Testnet does not answer.
 - **Not finished:** cancel button in the app, partial fills, solver bot, Mainnet, a usage limit on `/api/judge/run`. Not externally audited. Details: [docs/LIMITS.md](docs/LIMITS.md).

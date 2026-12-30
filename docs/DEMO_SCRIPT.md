@@ -9,7 +9,7 @@ A recording script for the live site, https://sluice-fawn.vercel.app. Each step 
 3. Open https://sluice-fawn.vercel.app/app. `Open now` should be at least `(1)`, and `Vault` should hold at least `2.00`.
 4. If either check fails, open https://sluice-fawn.vercel.app/judge, select **Issuer pulls back**, click **Run on Testnet**, then **Next: lock the vault**, then **Next: cover and reopen**. Check again.
 
-The order below runs stages 02, 03 and 04 before stage 01 on purpose. Stage 01 sells the open order. If that empties the vault, stage 02 has to open a new order first, and its on-screen text then says the issuer took `0.00`.
+The order below runs stages 02, 03 and 04 before stage 01.
 
 Stage waits are real Testnet confirmations. If you cut or speed them up, label the speed on screen.
 
