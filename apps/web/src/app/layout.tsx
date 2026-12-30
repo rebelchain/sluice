@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter_Tight, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { DEMO_MODE } from "@/demo/seed";
 import { Footer } from "@/components/Footer";
@@ -7,16 +7,17 @@ import { MotionLayer } from "@/components/MotionLayer";
 import { Navbar } from "@/components/Navbar";
 import { WalletProvider } from "@/components/WalletProvider";
 
-const interTight = Inter_Tight({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+// Bundled with the app, so that a build does not depend on Google Fonts. See ASSETS.md.
+const interTight = localFont({
+  src: "./fonts/inter-tight-latin.woff2",
+  weight: "300 600",
   variable: "--font-inter-tight",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
+  weight: "400 500",
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
