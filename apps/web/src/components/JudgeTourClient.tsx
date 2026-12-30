@@ -435,7 +435,11 @@ export function JudgeTourClient({ initialSnapshot, pending }: JudgeTourClientPro
     <div className="sl-wrap pb-4" data-lively>
       {pending && (
         // A reading asked for in the meantime is newer than the one the page was opened with.
-        <Arrive pending={pending} onArrive={(first) => setShownState((now) => now ?? snapshotToCompact(first))} />
+        <Arrive
+          pending={pending}
+          onArrive={(first) => setShownState((now) => now ?? snapshotToCompact(first))}
+          onFail={() => void handleRefreshState()}
+        />
       )}
       <div className="pt-6 text-center">
         <p className="sl-tag sl-enter" style={after(100)}>

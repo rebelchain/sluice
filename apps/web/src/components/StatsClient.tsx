@@ -129,7 +129,7 @@ export function StatsClient({ initialSnapshot, pending }: StatsClientProps) {
   const isSimulated = snapshot.dataSource === "simulated";
   const actual = BigInt(snapshot.protocolState.actualRwaBalance);
   const recorded = BigInt(snapshot.protocolState.recordedRwaBalance);
-  const missing = recorded > actual ? recorded - actual : BigInt(snapshot.protocolState.deficit);
+  const missing = recorded > actual ? recorded - actual : 0n;
   const reserves = reserveStatus(snapshot.protocolState);
   const safe = reserves.standing === "verified";
   const reconcileBusy =
@@ -147,7 +147,7 @@ export function StatsClient({ initialSnapshot, pending }: StatsClientProps) {
 
   return (
     <div className="sl-wrap pb-6">
-      {pending && <Arrive pending={pending} onArrive={handleArrive} />}
+      {pending && <Arrive pending={pending} onArrive={handleArrive} onFail={() => void handleRefresh()} />}
       <PageHead
         tag="Reserves"
         note="Read from Stellar Testnet"

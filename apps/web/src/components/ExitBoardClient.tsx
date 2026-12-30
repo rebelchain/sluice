@@ -312,6 +312,12 @@ export function ExitBoardClient({ initialSnapshot, pending }: ExitBoardClientPro
     </button>
   );
 
+  // Said in words where the large figure would be: a lone dash of that size reads as a broken line.
+  const noPrice = (
+    <p className="mt-1 flex min-h-[44px] items-center text-[24px] font-semibold sm:min-h-[60px] sm:text-[28px]" style={muted}>
+      No price
+    </p>
+  );
   const bigFigure = "tabular-nums mt-1 text-[44px] font-semibold leading-none tracking-[-0.03em] sm:text-[60px]";
   const unit = "text-[20px] font-medium tracking-normal";
   const swap = picked ? "sl-swap" : undefined;
@@ -328,16 +334,22 @@ export function ExitBoardClient({ initialSnapshot, pending }: ExitBoardClientPro
           </div>
           <div className="sl-inner mt-5 !p-5 sm:!p-7">
             <p style={muted}>If a buyer takes it at once</p>
-            <p className={bigFigure}>
-              {waiting ? "…" : quoted(previewQuote.startQuote)} <span className={unit} style={muted}>USDC</span>
-            </p>
-            <p className="mt-3" style={muted}>
-              Lowest price:{" "}
-              <strong className="tabular-nums" style={{ color: "var(--ink)" }}>
-                {waiting ? "…" : quoted(previewQuote.floorQuote)} USDC
-              </strong>
-              , after {formatDurationSeconds(previewDurationSecs)}, at the current reference price.
-            </p>
+            {!waiting && !priced ? (
+              noPrice
+            ) : (
+              <>
+                <p className={bigFigure}>
+                  {waiting ? "…" : quoted(previewQuote.startQuote)} <span className={unit} style={muted}>USDC</span>
+                </p>
+                <p className="mt-3" style={muted}>
+                  Lowest price:{" "}
+                  <strong className="tabular-nums" style={{ color: "var(--ink)" }}>
+                    {waiting ? "…" : quoted(previewQuote.floorQuote)} USDC
+                  </strong>
+                  , after {formatDurationSeconds(previewDurationSecs)}, at the current reference price.
+                </p>
+              </>
+            )}
             <div className="mt-7">
               <DutchAuctionCurve startBps={9950} floorBps={9200} currentBps={9950} progressPct={0} />
             </div>
@@ -392,12 +404,14 @@ export function ExitBoardClient({ initialSnapshot, pending }: ExitBoardClientPro
               <div className="grid gap-5 sm:grid-cols-[1fr_auto] sm:items-end">
                 <div>
                   <p style={muted}>Pay now</p>
-                  <p className={bigFigure}>
-                    <span style={selectedQuote && !priced ? muted : undefined}>
-                      {selectedQuote ? quoted(selectedQuote.quoteAmount) : "…"}
-                    </span>{" "}
-                    <span className={unit} style={muted}>USDC</span>
-                  </p>
+                  {selectedQuote && !priced ? (
+                    noPrice
+                  ) : (
+                    <p className={bigFigure}>
+                      {selectedQuote ? quoted(selectedQuote.quoteAmount) : "…"}{" "}
+                      <span className={unit} style={muted}>USDC</span>
+                    </p>
+                  )}
                 </div>
                 <div className="sm:text-right">
                   <p style={muted}>You receive</p>
@@ -516,7 +530,7 @@ export function ExitBoardClient({ initialSnapshot, pending }: ExitBoardClientPro
 
   return (
     <div className="sl-wrap pb-6">
-      {pending && <Arrive pending={pending} onArrive={handleArrive} />}
+      {pending && <Arrive pending={pending} onArrive={handleArrive} onFail={() => void handleRefresh()} />}
       <PageHead
         tag="Exit desk"
         note="24/7, one transaction"

@@ -41,11 +41,25 @@ export const WAITING: ExitBoardSnapshot = {
   quotes: {},
 };
 
-/** Hands the reading to the page when the server's read ends. The page itself stays mounted. */
-export function Arrive<T>({ pending, onArrive }: { pending: Promise<T>; onArrive: (value: T) => void }) {
+/**
+ * Hands the reading to the page when the server's read ends. The page itself stays mounted. A read
+ * that fails, as when the connection drops before the data is in, is reported so it can be redone.
+ */
+export function Arrive<T>({
+  pending,
+  onArrive,
+  onFail,
+}: {
+  pending: Promise<T>;
+  onArrive: (value: T) => void;
+  onFail: () => void;
+}) {
   useEffect(() => {
     let mounted = true;
-    void pending.then((value) => mounted && onArrive(value));
+    void pending.then(
+      (value) => mounted && onArrive(value),
+      () => mounted && onFail(),
+    );
     return () => {
       mounted = false;
     };
