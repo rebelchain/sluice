@@ -1,81 +1,70 @@
 # Sluice
 
-24/7 instant real-world asset (RWA) exit engine (`T+0` in 5 seconds) and Stellar Asset Contract (SAC) clawback safety lock on Stellar Soroban (Protocol 30).
+**Sluice is a Stellar Testnet app where holders of tokenized real-world assets sell them for USDC at any hour, and where trading stops if the vault holds less than it owes.**
 
-## Live demo and judge quickstart
+It is for people who hold real-world assets (RWAs, such as US Treasury bills issued as tokens) and need cash now, not after a bank wire one to three days later. Selling early on a small exchange pool can cost about a tenth of the value ([measured quote](https://github.com/rebelchain/sluice-research)), and some issuers can also take their tokens back (a "clawback") without asking any contract. Sluice sells through a Dutch auction (the price starts high and drops until someone buys) and checks the vault before every trade.
 
-- **Live App:** [https://sluice-fawn.vercel.app](https://sluice-fawn.vercel.app)
-- **One-Click Live Testnet Tour (Zero Wallet):** [https://sluice-fawn.vercel.app/judge](https://sluice-fawn.vercel.app/judge)
-- **Demo Video (2m10s):** [https://youtu.be/YN8mNa0HR9g](https://youtu.be/YN8mNa0HR9g)
-- **24/7 Live Exit Desk:** [https://sluice-fawn.vercel.app/app](https://sluice-fawn.vercel.app/app)
-- **Proof of Reserves & Telemetry:** [https://sluice-fawn.vercel.app/stats](https://sluice-fawn.vercel.app/stats)
-- **Research & Evidence Repo:** [https://github.com/rebelchain/sluice-research](https://github.com/rebelchain/sluice-research)
+## Try it
 
-Judges do not need a Stellar wallet or Testnet balance to test Sluice. Open https://sluice-fawn.vercel.app/judge and click **Run on Testnet** across Stages `01` to `04` to execute live, self-healing Protocol 30 transactions and inspect real Stellar Expert receipts.
+- **Live app:** https://sluice-fawn.vercel.app
+- **Live demo, no wallet:** https://sluice-fawn.vercel.app/judge. Click **Run on Testnet**, then follow the button through the four stages:
+  1. **Instant exit:** a buyer pays USDC and receives the tokens in one transaction.
+  2. **Issuer pulls back:** the issuer takes 2.00 mockUSDY out of the vault, and the page shows **Reserve Mismatch**.
+  3. **Safety lock:** one call freezes the protocol, and the page shows **Protocol Frozen**.
+  4. **Cover and reopen:** the issuer puts the tokens back, and only then the admin reopens it.
+- **Exit desk:** https://sluice-fawn.vercel.app/app and **Reserves:** https://sluice-fawn.vercel.app/stats
+- **Video (2m10s):** https://youtu.be/YN8mNa0HR9g. It was recorded before the current screen design.
 
-![Sluice 24/7 Instant RWA Exit UI](docs/assets/sluice-preview.png)
-
-## The problem
-
-Institutional RWA holders on Stellar ($3.5B-$4.9B market) face a daily exit trap. Primary issuer redemptions settle on `T+1` to `T+3` bank wires, while instant exits on shallow Stellar DEX pools such as Aquarius inflict a `-10.3%` price impact (`-$11,862` slippage loss on a `100,000 USDY` exit). The root cause is structural: constant-product AMMs force liquidity providers to park idle capital 24/7, leaving only `$8.7M` in thin pool depth. This crunch peaks during evenings and weekends, when Meridian 2026 data shows over `40%` of Spiko tokenized T-bill redemptions occur.
-
-Thin spot pools also create an oracle failure mode. As demonstrated by the `$10.2M-$10.97M` YieldBlox oracle incident in February 2026, pricing RWA liquidations from a single shallow market allows one transaction to distort the reference price and drain escrow value.
-
-Finally, regulated Stellar RWAs such as Ondo USDY (`$537.86M` market cap, `AUTH_REVOCABLE` and `AUTH_CLAWBACK_ENABLED`) allow the asset issuer to execute a Layer-1 SAC `clawback` directly out of a smart contract without calling any contract method. Standard DeFi vaults assume internal accounting matches real token balances, so they continue settling orders against missing reserves (`Actual Vault Balance < Owed to Sellers`).
-
-> **Primary Market Research & Evidence Pack:** Every market figure above—including the live Dec 17 Aquarius `-10.3%` (`-$11,862`) swap quote, Stellar Horizon Mainnet asset-flag audits (`revocable` / `clawback_enabled`), and Meridian 2026 redemption data—is backed by 9 live screenshots and 30 primary citations in our standalone evidence repository: **[rebelchain/sluice-research](https://github.com/rebelchain/sluice-research)**.
-
-## The solution
-
-Sluice maps each structural failure mode 1-to-1 onto three Protocol 30 smart-contract pillars across `price-adapter` and `sluice-settlement`:
-
-- **Exit Trap -> Exit Auction (`0.5% -> 8.0%` linear Dutch Auction, `$0` parked USDC):** Sellers escrow RWA tokens into a linear Dutch Auction starting at `0.50%` discount (`9950 bps`, costing `-$578` on `$100k` and saving `~$11,284` vs. Aquarius) down to a hard `8.00%` floor (`9200 bps`). Competing LPs stop the auction early and settle directly in 1 atomic transaction (~5 seconds) with zero idle pool capital.
-- **Single-Price Risk -> Price Guard (Reflector + Chainlink):** Normalizes Reflector SEP-40 (`14dp`) and Chainlink Proxy (`18dp`) to `7dp` Stellar stroops and pauses quotes if either feed is older than `90,000s` or diverges by more than `150 bps`.
-- **Silent Clawback -> Clawback Lock (`Actual Vault Balance >= Owed to Sellers`):** Inline solvency checks block mutations on any deficit (`ReserveDeficitDetected`), and permissionless `reconcile_and_trip()` freezes the protocol in 1 block (`ProtocolFrozen #2`) until reserves return to 100%.
+![Sluice home page: USDC in 5 seconds, not Monday](docs/assets/sluice-preview.png)
 
 ## Who it is for
 
-| Persona | Core need | How Sluice serves them |
+| Who | What they need | What Sluice does |
 | :--- | :--- | :--- |
-| **Exit Sellers** | Tokenized RWA holders needing USDC in 5 seconds, 24/7 | Exit immediately at `0.5%-8.0%` discount without waiting `T+1-T+3` for bank rails or losing `-10.3%` in thin AMMs |
-| **Instant Buyers / Solvers** | Market makers and institutional LPs | Capture Dutch Auction spreads atomically in 1 transaction with `$0` parked USDC and zero impermanent loss |
-| **RWA Issuers & Compliance Teams** | Secondary market liquidity without compliance compromise | Offer 24/7 secondary exits while preserving full L1 SAC clawback authority and on-chain Proof of Reserves |
+| **Sellers** who hold tokenized assets | USDC now, also at night and on weekends | Lock the tokens and let the price drop from `0.5%` to at most `8.0%` below the reference price until a buyer takes it |
+| **Buyers** such as market makers | A discount without leaving money idle | Buy a whole order in one transaction; no USDC has to sit in a pool |
+| **Issuers and compliance teams** | A secondary market that keeps their controls | The issuer keeps its clawback right, and anyone can check the reserves on-chain |
 
 ## How it works
 
-1. **Quote.** `price-adapter` validates dual-oracle consensus across Reflector and Chainlink and returns a single `7dp` reference price (or halts quotes on staleness/spread violations).
-2. **Escrow.** A seller calls `open_exit(seller, rwa_amount, duration_secs)` on `sluice-settlement`, locking `mockUSDY` into the vault and incrementing `Owed to Sellers` (`recorded_rwa_balance`).
-3. **Settle.** A buyer calls `fill_exit(order_id, taker, max_quote_amount)` in 1 atomic transaction. Because linear Dutch Auction prices decay between transaction simulation and ledger inclusion, authorizing an exact moving USDC transfer would invalidate the Soroban sub-invocation auth tree (`a280c3b`); authorizing `max_quote_amount` (computed with a `+0.25%` cap buffer) keeps the signed auth tree valid while the contract pulls up to that cap, forwards the exact ledger-time `quote_amount` to the seller, refunds the unused USDC surplus to the taker, and delivers `mockUSDY` in the same block.
-4. **Guard.** Every mutation checks real SAC balance against `recorded_rwa_balance`. After an L1 issuer `clawback`, anyone can call `reconcile_and_trip()` to freeze the protocol until the deficit is replenished and `resume_after_reconciliation()` proves 100% vault solvency on-chain.
+1. **Check the price.** Two price sources on Stellar, Reflector and Chainlink, must be fresh and close to each other. If not, no price is given.
+2. **Lock the tokens.** The seller calls `open_exit`. The tokens move into the Sluice vault, and the contract records that it owes them.
+3. **Buy.** The price starts `0.5%` below the reference price and drops over time, down to `8.0%` below. A buyer calls `fill_exit`, and USDC and tokens change hands in one transaction.
+4. **Guard the vault.** `open_exit`, `fill_exit` and `cancel_exit` first compare what the vault holds with what it owes. If it holds less, the transaction is rejected. Anyone can then call `reconcile_and_trip()` to freeze the protocol. The admin can reopen it with `resume_after_reconciliation()`, which works only when the vault covers what it owes again.
 
 ```mermaid
 flowchart LR
-  seller["Seller (USDY)"] -->|"open_exit"| settlement["sluice-settlement (Dutch Auction 0.5% to 8.0%, $0 parked USDC)"]
-  lp["LP / Solver (USDC, 1-tx atomic)"] -->|"fill_exit"| settlement
+  seller["Seller (mockUSDY)"] -->|"open_exit"| settlement["sluice-settlement (vault + Dutch auction)"]
+  buyer["Buyer (USDC)"] -->|"fill_exit"| settlement
   settlement -->|"exact USDC"| seller
-  settlement -->|"USDY + surplus refund"| lp
-  oracles["Reflector + Chainlink"] --> adapter["price-adapter (Dual-Oracle Guard)"]
-  adapter -->|"7dp consensus price"| settlement
-  clawback["Issuer SAC Clawback"] --> check{"Actual Vault < Owed?"}
-  check -->|"Yes (reconcile_and_trip)"| frozen["AUTO-FREEZE (Frozen)"]
-  frozen -->|"replenish + resume"| reopen["Deficit Covered -> Active"]
+  settlement -->|"mockUSDY + unused USDC"| buyer
+  oracles["Reflector + Chainlink"] --> adapter["price-adapter (price guard)"]
+  adapter -->|"reference price"| settlement
+  clawback["Issuer clawback"] --> short["Vault holds less than it owes: trades are rejected"]
+  short -->|"anyone: reconcile_and_trip"| frozen["Frozen"]
+  frozen -->|"cover the shortfall, admin: resume_after_reconciliation"| active["Active"]
 ```
 
-Full sequence diagram & contract internals: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Full design and contract internals: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-> Invariant: `Actual Vault Balance (actual_rwa_balance) >= Owed to Sellers (recorded_rwa_balance)` must hold for the protocol to remain `Active`.
+## On Stellar Testnet
 
-## Verified Testnet proofs
+All IDs and receipts below come from [deployments/testnet.json](deployments/testnet.json) or earlier live runs, on Stellar Testnet (`Test SDF Network ; September 2015`).
 
-All contract IDs and baseline E2E receipts below come directly from [deployments/testnet.json](deployments/testnet.json) on Stellar Testnet (`Test SDF Network ; September 2015`).
-
-### Contracts
+### Contracts we wrote
 
 | Contract | Role | Testnet Contract ID | Explorer |
 | :--- | :--- | :--- | :--- |
 | `sluice-settlement` | Dutch Auction vault and 2-layer SAC clawback safety lock | `CAKYUOXK5FEBEWSDYMZ6CE46KHRJZLBMSAZNYLQVEPNEIP3REJKTWJTQ` | [View](https://stellar.expert/explorer/testnet/contract/CAKYUOXK5FEBEWSDYMZ6CE46KHRJZLBMSAZNYLQVEPNEIP3REJKTWJTQ) |
 | `price-adapter` | Dual-oracle normalizer (14dp/18dp -> 7dp) + staleness/spread guards | `CAN5HGSP4IDZYSCC7IWPP4ERZMWQETISNJB7BVQOBVEZQWOAK3WUV62F` | [View](https://stellar.expert/explorer/testnet/contract/CAN5HGSP4IDZYSCC7IWPP4ERZMWQETISNJB7BVQOBVEZQWOAK3WUV62F) |
-| `mockUSDY SAC` | Revocable and clawback-enabled RWA Stellar Asset Contract | `CD4BISUCZEOT57P5QIJDXD754CAUVZ33XNVH6OMGFXUCR7VKOHKF4OZC` | [View](https://stellar.expert/explorer/testnet/contract/CD4BISUCZEOT57P5QIJDXD754CAUVZ33XNVH6OMGFXUCR7VKOHKF4OZC) |
+
+### What they use
+
+We did not write these. `mockUSDY` is a Stellar Asset Contract (SAC, the contract form of a Stellar token) for a test token that we issue ourselves.
+
+| Contract | Role | Testnet Contract ID | Explorer |
+| :--- | :--- | :--- | :--- |
+| `mockUSDY SAC` | Our own test token: the issuer can revoke it and take it back | `CD4BISUCZEOT57P5QIJDXD754CAUVZ33XNVH6OMGFXUCR7VKOHKF4OZC` | [View](https://stellar.expert/explorer/testnet/contract/CD4BISUCZEOT57P5QIJDXD754CAUVZ33XNVH6OMGFXUCR7VKOHKF4OZC) |
 | `USDC SAC` | Classic Stellar Testnet USDC settlement asset | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | [View](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 | `Reflector SEP-40` | Primary decentralized Stellar oracle feed (14 decimals) | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | [View](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
 | `Chainlink Proxy` | Cross-validation reference oracle feed (18 decimals) | `CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4` | [View](https://stellar.expert/explorer/testnet/contract/CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4) |
@@ -96,56 +85,115 @@ All contract IDs and baseline E2E receipts below come directly from [deployments
 
 ## How to run
 
-### One-command demo start (zero env vars required)
+### You need
+
+- **Node.js** `^22.12.0`, `^24.0.0` or `>=26.0.0` (the strictest range in the lockfile), with npm. Checked with Node 24.14.0 and npm 11.9.0.
+- **git**.
+- Only for the full checks below: **Rust** with the `wasm32v1-none` target, and **python3** for the negative controls. The WASM build step also needs the [Stellar CLI](https://developers.stellar.org/docs/tools/cli) v30 or later, and is skipped without it.
+
+### Start the demo
+
+```bash
+git clone https://github.com/rebelchain/sluice.git
+```
+
+```bash
+cd sluice
+```
 
 ```bash
 npm --prefix apps/web ci && npm --prefix apps/web run dev
 ```
 
-Open `http://localhost:3000`. Booting locally requires **zero environment variables and zero secrets**: `/`, `/app`, and `/stats` read live Stellar Testnet RPC directly, while `/judge` automatically falls back to output explicitly labeled `Simulated / Cached`, with verified Testnet tx receipts. To trigger live pre-funded Testnet transactions with zero wallet setup, open https://sluice-fawn.vercel.app/judge.
+Open `http://localhost:3000`. No environment variable and no secret is needed.
 
-### One-command full verification
+### What works without environment variables
+
+- `/`, `/app` and `/stats` read live data from Stellar Testnet.
+- `/judge` reads live data too. Running a stage shows a result labeled `Simulated / Cached`, with a recorded Testnet transaction; nothing is sent. For real transactions, use the [live demo](https://sluice-fawn.vercel.app/judge).
+- Buttons that sign a transaction on `/app` and `/stats` need a Stellar Testnet wallet. Selling needs `mockUSDY` and buying needs Testnet USDC.
+
+### Environment variables (all optional)
+
+Put them in `apps/web/.env.local`; see [apps/web/.env.example](apps/web/.env.example). No secret is committed to this repository.
+
+| Variable | Scope | Purpose |
+| :--- | :--- | :--- |
+| `JUDGE_ADMIN_SECRET` | Server only (`POST /api/judge/run`) | Signs `resume_after_reconciliation` |
+| `JUDGE_ISSUER_SECRET` | Server only (`POST /api/judge/run`) | Signs the `mockUSDY` `clawback` and `mint` |
+| `JUDGE_HOLDER_SECRET` | Server only (`POST /api/judge/run`) | Signs `open_exit` and USDC rebalancing |
+| `JUDGE_LP_SECRET` | Server only (`POST /api/judge/run`) | Signs `fill_exit` and `reconcile_and_trip` |
+| `NEXT_PUBLIC_DEMO_SEED` | Build and browser | Set to `1` for a fixed clock and seed data with no Testnet reads or transactions, labeled `Demo Mode — Simulated`. Set it for `dev`, or for both `build` and `start`. Not set on the live site. |
+
+The four `JUDGE_*` keys are needed together, and only to send real transactions from a local `/judge`.
+
+### Tests
+
+Full verification:
 
 ```bash
 bash scripts/verify.sh
 ```
 
-Runs `cargo test --workspace` (15 Rust unit, negative-control, and invariant tests), verifies Soroban WASM release artifacts (building automatically on fresh clones when `wasm32v1-none` is installed), installs `apps/web` dependencies if absent, runs `npx tsc --noEmit` + `npm run build`, and runs `node scripts/check-hygiene.mjs`.
+It runs `cargo test --workspace` (15 contract tests), checks the WASM files (or skips that step, see above), installs web dependencies if they are missing, runs `npx tsc --noEmit` and `npm run build`, and runs the repository hygiene check, which needs a network connection.
 
-### Web tests and negative controls
-
-`scripts/verify.sh` does not run these two:
+`scripts/verify.sh` does not run the next two. Web tests (58, Vitest):
 
 ```bash
 npm --prefix apps/web ci && npm --prefix apps/web test
 ```
 
+Negative controls (32):
+
 ```bash
 bash scripts/negative-controls.sh
 ```
 
-The first runs 31 web tests (Vitest). The second applies each of the 27 patches in `qa/mutations/` to the contracts or the web app, requires the named test to fail for the stated reason, then reverts the patch and requires it to pass. It needs a clean working tree, `python3`, Rust, and the web dependencies installed. It edits files while it runs, so do not build or test in the same folder at the same time.
+The patches in [qa/mutations/](qa/mutations/README.md) are deliberate damage used to test the tests; none of them is applied to the code. The script needs a clean working tree, `python3`, Rust and the web dependencies. It edits files while it runs, so do not build or test in the same folder at the same time.
 
-### Demo mode (optional, local only)
+## What is real, what is simulated, what is not finished
 
-Set `NEXT_PUBLIC_DEMO_SEED=1` for both `build` and `start` (or for `dev`) to run the app on a fixed clock and seed data with no Testnet reads or transactions. Values are labeled `Demo Mode — Simulated`. The flag is not set on the live site.
+| Item | State |
+| :--- | :--- |
+| `price-adapter` and `sluice-settlement` | **Real**, deployed on Stellar Testnet |
+| Live demo stages on the live site | **Real** Testnet transactions, signed by the project's own Testnet accounts |
+| Data on `/`, `/app`, `/stats`, `/judge` | **Real** Testnet reads. If Testnet does not answer, cached values are shown and labeled `Simulated / Cached` |
+| `mockUSDY` | **Stand-in**: our own test token, not Ondo USDY |
+| Price feed | **Stand-in**: `USDC/USD` (Reflector + Chainlink), because Ondo USDY has no Testnet feed. The app says `Testnet feed: USDC/USD.` |
+| `/judge` on a local run without keys, and demo mode | **Simulated**, and labeled |
+| Animation, example vault and exit calculator on the home page | **Examples and estimates**, not live values |
+| Cancel button, partial fills, solver bot | **Not finished**: `cancel_exit` exists in the contract but not in the app |
+| `USTRY`, `CETES`, `deJAAA`, and assets that need issuer approval for each holder | **Not supported today** |
+| Mainnet and external audit | **Not done**: Testnet only, not externally audited |
+| Usage limit on `/api/judge/run` | **Not done**: see [docs/LIMITS.md](docs/LIMITS.md) |
 
-### Environment variables (optional, server-only)
+## Technical details
 
-See [apps/web/.env.example](apps/web/.env.example). No secrets are committed to this repository and none are required to boot or verify the app locally.
+### The problem, with sources
 
-| Variable | Required | Scope | Purpose |
-| :--- | :--- | :--- | :--- |
-| `JUDGE_ADMIN_SECRET` | Optional | Server-only (`POST /api/judge/run`) | Signs `resume_after_reconciliation` during local live `/judge` runs |
-| `JUDGE_ISSUER_SECRET` | Optional | Server-only (`POST /api/judge/run`) | Signs `mockUSDY` SAC `clawback` and deficit `mint` during local live `/judge` runs |
-| `JUDGE_HOLDER_SECRET` | Optional | Server-only (`POST /api/judge/run`) | Signs `open_exit` and closed-loop USDC rebalancing during local live `/judge` runs |
-| `JUDGE_LP_SECRET` | Optional | Server-only (`POST /api/judge/run`) | Signs `fill_exit` and `reconcile_and_trip` during local live `/judge` runs |
+Institutional RWA holders on Stellar ($3.5B-$4.9B market) face a daily exit trap. Primary issuer redemptions settle on `T+1` to `T+3` bank wires, while instant exits on shallow Stellar DEX pools such as Aquarius inflict a `-10.3%` price impact (`-$11,862` slippage loss on a `100,000 USDY` exit). The root cause is structural: constant-product AMMs force liquidity providers to park idle capital 24/7, leaving only `$8.7M` in thin pool depth. This crunch peaks during evenings and weekends, when Meridian 2026 data shows over `40%` of Spiko tokenized T-bill redemptions occur.
 
-## Honest Status & Limitations
+Thin spot pools also create an oracle failure mode. As demonstrated by the `$10.2M-$10.97M` YieldBlox oracle incident in February 2026, pricing RWA liquidations from a single shallow market allows one transaction to distort the reference price and drain escrow value.
 
-- **100% live on Stellar Testnet:** `price-adapter` and `sluice-settlement` are deployed and verified on Stellar Testnet (`deployments/testnet.json`), all 15 Rust contract tests pass via `cargo test --workspace`, all four UI routes read live Soroban Testnet RPC, and https://sluice-fawn.vercel.app/judge executes real self-healing on-chain transactions.
-- **Testnet asset and feed substitutions:** Because Ondo USDY does not publish a live Testnet oracle feed and RedStone is Mainnet-only, Testnet uses a clawback-enabled `mockUSDY` SAC and live Testnet `USDC/USD` feeds (`Reflector SEP-40 + Chainlink Proxy`), explicitly labeled `"Testnet Oracle Feed: USDC/USD (Reflector + Chainlink)"` in `/app` and `/stats`.
-- **Local fallback & unaudited scope:** Running `/judge` locally without optional `JUDGE_*` secrets displays output explicitly labeled `Simulated / Cached`. Smart contracts are Testnet-only and have not undergone an external security audit. Automated Solver Bot fills, UI `cancel_exit` controls, and Group B (`auth_required: true`) trustline adapters belong to the v2 Roadmap below. See [docs/LIMITS.md](docs/LIMITS.md) for full technical boundaries.
+Finally, regulated Stellar RWAs such as Ondo USDY (`$537.86M` market cap, `AUTH_REVOCABLE` and `AUTH_CLAWBACK_ENABLED`) allow the asset issuer to execute a Layer-1 SAC `clawback` directly out of a smart contract without calling any contract method. Standard DeFi vaults assume internal accounting matches real token balances, so they continue settling orders against missing reserves (`Actual Vault Balance < Owed to Sellers`).
+
+> **Primary Market Research & Evidence Pack:** Every market figure above—including the live Dec 17 Aquarius `-10.3%` (`-$11,862`) swap quote, Stellar Horizon Mainnet asset-flag audits (`revocable` / `clawback_enabled`), and Meridian 2026 redemption data—is backed by 9 live screenshots and 30 primary citations in our standalone evidence repository: **[rebelchain/sluice-research](https://github.com/rebelchain/sluice-research)**.
+
+### How each problem is answered
+
+- **Exit Trap -> Exit Auction (`0.5% -> 8.0%` linear Dutch Auction, `$0` parked USDC):** Sellers escrow RWA tokens into a linear Dutch Auction starting at `0.50%` discount (`9950 bps`, costing `-$578` on `$100k` and saving `~$11,284` vs. Aquarius) down to a hard `8.00%` floor (`9200 bps`). Competing LPs stop the auction early and settle directly in 1 atomic transaction (~5 seconds) with zero idle pool capital.
+- **Single-Price Risk -> Price Guard (Reflector + Chainlink):** Normalizes Reflector SEP-40 (`14dp`) and Chainlink Proxy (`18dp`) to `7dp` Stellar stroops and pauses quotes if either feed is older than `90,000s` or diverges by more than `150 bps`.
+- **Silent Clawback -> Clawback Lock (`Actual Vault Balance >= Owed to Sellers`):** `open_exit`, `fill_exit` and `cancel_exit` check the vault first and are rejected while it holds less than it owes (`ReserveDeficitDetected`). Anyone can then call `reconcile_and_trip()` to freeze the protocol (`ProtocolFrozen #2`) until the shortfall is covered and the admin resumes it.
+
+### One-transaction settlement and the signed cap
+
+`price-adapter` turns Reflector (14 decimals) and Chainlink (18 decimals) into one 7-decimal price. It gives no price if either feed is older than `90,000s` or the two differ by more than `150 bps`.
+
+The auction price falls between the moment a buyer signs and the moment the ledger runs the transaction. A signature over an exact USDC amount would then no longer match the Soroban authorization tree (`a280c3b`). So the buyer calls `fill_exit(order_id, taker, max_quote_amount)` and signs a cap (the app adds `+0.25%`). The contract pulls the cap, pays the seller the exact ledger-time `quote_amount`, returns the rest to the buyer and delivers the tokens, all in one transaction.
+
+### Invariant
+
+`Actual Vault Balance (actual_rwa_balance) >= Owed to Sellers (recorded_rwa_balance)` must hold for `open_exit`, `fill_exit` and `cancel_exit` to go through.
 
 ## Roadmap
 
@@ -158,9 +206,9 @@ See [apps/web/.env.example](apps/web/.env.example). No secrets are committed to 
 | Document | Contents |
 | :--- | :--- |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 2-contract Protocol 30 design, dual-oracle normalization, 1-tx atomic fill, 2-layer clawback lock, and `/api/judge/run` relay |
-| [docs/SECURITY.md](docs/SECURITY.md) | Threat model, mitigations, auth-tree jitter fix (`a280c3b`), secret isolation, and 15-test Red-Green suite |
-| [docs/LIMITS.md](docs/LIMITS.md) | Honest technical boundaries, Testnet oracle feed substitution, asset group scope, and unaudited status |
-| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Structured 2 to 2.5 minute walkthrough script across `/`, `/app`, `/judge`, and `/stats` |
+| [docs/SECURITY.md](docs/SECURITY.md) | Threat model, mitigations, auth-tree jitter fix (`a280c3b`), secret isolation, and the test suites |
+| [docs/LIMITS.md](docs/LIMITS.md) | Technical limits, Testnet oracle feed substitution, asset group scope, and unaudited status |
+| [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | 2 to 2.5 minute recording script across `/`, `/app`, `/judge`, and `/stats` |
 | [apps/web/ASSETS.md](apps/web/ASSETS.md) | Token, protocol, and brand asset inventory and attribution |
 | [AI_USAGE.md](AI_USAGE.md) | AI development disclosure, demo video toolchain, and media honesty attestation |
 | [LICENSE](LICENSE) | MIT License |
