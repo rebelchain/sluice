@@ -1,0 +1,22 @@
+diff --git a/apps/web/src/components/JudgeTourClient.tsx b/apps/web/src/components/JudgeTourClient.tsx
+index fe29033..a02762e 100644
+--- a/apps/web/src/components/JudgeTourClient.tsx
++++ b/apps/web/src/components/JudgeTourClient.tsx
+@@ -219,15 +219,13 @@ function shortfall({ recordedRwaBalance, actualRwaBalance }: JudgeCompactState):
+  * A reopened protocol had its shortfall covered before the clawback.
+  */
+ function takenByIssuer({ beforeState, afterState }: JudgeRunResult): bigint {
+-  const reopened = beforeState.status === "Frozen" && afterState.status === "Active";
+-  const taken = shortfall(afterState) - (reopened ? 0n : shortfall(beforeState));
++  const taken = BigInt(beforeState.actualRwaBalance) - BigInt(afterState.actualRwaBalance);
+   return taken > 0n ? taken : 0n;
+ }
+ 
+ /** The vault figure a stage started from, shown to the left of the one it left. */
+ function vaultStart(result: JudgeRunResult): string {
+-  if (result.scenario !== "clawback") return result.beforeState.actualRwaBalance;
+-  return (BigInt(result.afterState.actualRwaBalance) + takenByIssuer(result)).toString();
++  return result.beforeState.actualRwaBalance;
+ }
+ 
+ /** One plain sentence about what the stage did, from its own before and after values. */

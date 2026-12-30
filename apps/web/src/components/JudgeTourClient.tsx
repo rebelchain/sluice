@@ -108,7 +108,7 @@ const STAGES: StageSpec[] = [
     nextLabel: "Next: issuer pulls back",
     methodTag: "SAC clawback",
     subtitle:
-      "Simulates forced Layer-1 removal of 2.0000 mockUSDY directly from the contract vault.",
+      "Forces Layer-1 removal of 2.0000 mockUSDY directly from the contract vault.",
     checklist: [
       "Ensures vault holds >= 2.0000 mockUSDY owed to sellers",
       "Issuer invokes SAC clawback(from: settlement, amount: 2 mockUSDY)",
@@ -207,15 +207,37 @@ function buildSimulatedFallback(
   };
 }
 
+/** What is owed and not in the vault. */
+function shortfall({ recordedRwaBalance, actualRwaBalance }: JudgeCompactState): bigint {
+  const gap = BigInt(recordedRwaBalance) - BigInt(actualRwaBalance);
+  return gap > 0n ? gap : 0n;
+}
+
+/**
+ * What the issuer removed in stage 02. The server may open an order or reopen a frozen protocol
+ * first, so this is how much the shortfall grew, not how the vault changed over the whole stage.
+ * A reopened protocol had its shortfall covered before the clawback.
+ */
+function takenByIssuer({ beforeState, afterState }: JudgeRunResult): bigint {
+  const reopened = beforeState.status === "Frozen" && afterState.status === "Active";
+  const taken = shortfall(afterState) - (reopened ? 0n : shortfall(beforeState));
+  return taken > 0n ? taken : 0n;
+}
+
+/** The vault figure a stage started from, shown to the left of the one it left. */
+function vaultStart(result: JudgeRunResult): string {
+  if (result.scenario !== "clawback") return result.beforeState.actualRwaBalance;
+  return (BigInt(result.afterState.actualRwaBalance) + takenByIssuer(result)).toString();
+}
+
 /** One plain sentence about what the stage did, from its own before and after values. */
 function explain(result: JudgeRunResult, lockPending: boolean): string {
-  const { scenario, beforeState, afterState } = result;
+  const { scenario, afterState } = result;
   if (scenario === "fill_exit") {
     return "The buyer pays USDC straight to the seller and receives the escrowed mockUSDY in one transaction.";
   }
   if (scenario === "clawback") {
-    const taken = BigInt(beforeState.actualRwaBalance) - BigInt(afterState.actualRwaBalance);
-    return `The issuer took ${formatStroops(taken > 0n ? taken : 0n, 2)} mockUSDY straight from the vault. The contract was not called, so the protocol still said ${afterState.status}.${
+    return `The issuer took ${formatStroops(takenByIssuer(result), 2)} mockUSDY straight from the vault. The contract was not called, so the protocol still said ${afterState.status}.${
       lockPending && afterState.status === "Active" ? " The next stage locks it." : ""
     }`;
   }
@@ -358,12 +380,9 @@ export function JudgeTourClient({ initialSnapshot, pending }: JudgeTourClientPro
   const deficit = BigInt(shownState.deficit);
   const heldPct = owed > 0n ? Math.min(100, Number((vault * 1000n) / owed) / 10) : 100;
   // "10.00 → 8.00" only while the value on screen is the one the selected stage left.
-  const vaultBefore =
-    activeResult &&
-    shownState.fromStage === selectedStage &&
-    activeResult.beforeState.actualRwaBalance !== activeResult.afterState.actualRwaBalance
-      ? activeResult.beforeState.actualRwaBalance
-      : null;
+  const started =
+    activeResult && shownState.fromStage === selectedStage ? vaultStart(activeResult) : null;
+  const vaultBefore = started !== activeResult?.afterState.actualRwaBalance ? started : null;
 
   const diffRows = activeResult
     ? [
