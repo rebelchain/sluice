@@ -322,6 +322,10 @@ body {
   @media (min-width: 640px) {
     .sc { border-radius: 34px; padding: 16px; }
   }
+  /* Without scripts nothing can move it, so it is there from the start. */
+  @media (scripting: none) {
+    .sc { animation: none !important; }
+  }
   .sc-frame {
     position: relative;
     container-type: inline-size;

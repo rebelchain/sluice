@@ -11,6 +11,7 @@ import {
   stepEnd,
   stepStart,
 } from "./scene";
+import { after } from "./PageParts";
 import { ASSET_REGISTRY } from "./TokenIcon";
 
 const LAYOUT_VARS = Object.fromEntries(
@@ -91,8 +92,9 @@ export function HowItWorksScene() {
   const usdcX = `calc(50cqw + (50cqw - var(--side)) * ${1 - 2 * usdc.progress})`;
   const usdcY = `calc(var(--usdc-y) + var(--usdc-drop) * ${2 * usdc.progress * (1 - usdc.progress)})`;
 
+  // It enters after the heading of its section, so it is not yet seen when the scripts start.
   return (
-    <div data-testid="home-how-it-works" className="sc" style={LAYOUT_VARS} data-scrub="scene">
+    <div data-testid="home-how-it-works" className="sc sl-enter" style={{ ...LAYOUT_VARS, ...after(950) }} data-scrub="scene">
       <div className="sc-frame" ref={stage}>
         <div className="sc-stage" role="img" aria-label={DESCRIPTION} data-step={step + 1}>
           <span className="sc-lane sc-lane-main" style={{ opacity: opacity.lane }} />
