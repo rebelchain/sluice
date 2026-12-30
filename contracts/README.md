@@ -1,17 +1,8 @@
-# Contracts
+# Sluice contracts
 
-Folder implementasi smart contract.
+Two Soroban contracts written in Rust:
 
-Sebelum menulis contract:
+- `price-adapter`: one checked price from Reflector and Chainlink.
+- `sluice-settlement`: the vault, the Dutch auction and the safety lock.
 
-- Isi `.context/CONTRACTS.md`.
-- Isi chain ID dan address di `.context/refs/testnet-addresses.md`.
-- Tambahkan red test untuk keamanan dan state invariant.
-
-Contoh:
-
-```text
-contracts/
-├── src/
-└── test/
-```
+Run the tests from the repository root with `cargo test --workspace`. Deployed IDs are in [deployments/testnet.json](../deployments/testnet.json). Design: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md). The contracts are on Testnet only and are not externally audited.

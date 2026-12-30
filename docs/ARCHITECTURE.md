@@ -53,7 +53,7 @@ Regulated Stellar assets use Layer-1 SAC clawback flags (`AUTH_CLAWBACK_ENABLED`
 
 `apps/web` exposes four routes built on Next.js 15 App Router:
 
-- `/` (Landing & Slippage Proof): Live Testnet KPI strip, empirical Aquarius vs. Sluice comparison, and architecture diagram.
-- `/app` (Live Exit Desk): Read-only by default; integrates Stellar Wallets Kit (`@creit.tech/stellar-wallets-kit`) only when signing `open_exit` or `fill_exit`.
-- `/stats` (Proof of Reserves): Live `actual` vs. `recorded` balance telemetry, permissionless `reconcile_and_trip` trigger, dual-oracle health strip, and verified contract registry read from `deployments/testnet.json`.
-- `/judge` (One-Click Live Testnet Tour): Calls `POST /api/judge/run` (Node.js runtime) so judges can execute all four on-chain stages without installing a wallet. Each stage is state-aware and self-healing: it inspects live ledger state first, seeds any missing prerequisite order or replenishes an exact clawback shortfall, submits signed Soroban transactions via server-only `JUDGE_*` keypairs, and returns before/after state diffs plus clickable Stellar Expert transaction URLs.
+- `/` (**Overview**): animated **How it works** example, Aquarius vs. Sluice exit cost, live price sources and vault status, and links to recorded transactions.
+- `/app` (**Exit desk**): Read-only by default; integrates Stellar Wallets Kit (`@creit.tech/stellar-wallets-kit`) only when signing `open_exit` or `fill_exit`.
+- `/stats` (**Reserves**): live `actual` vs. `recorded` balances, permissionless `reconcile_and_trip` button, the two price sources, and the contract list read from `deployments/testnet.json`.
+- `/judge` (**Live demo**): calls `POST /api/judge/run` (Node.js runtime) so judges can execute all four on-chain stages without installing a wallet. Each stage is state-aware and self-healing: it inspects live ledger state first, seeds any missing prerequisite order or replenishes an exact clawback shortfall, submits signed Soroban transactions via server-only `JUDGE_*` keypairs, and returns before/after state diffs plus clickable Stellar Expert transaction URLs.

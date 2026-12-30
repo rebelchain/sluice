@@ -51,7 +51,7 @@ export function DemoVideoSection() {
             <span>2m 10s Product Walkthrough · 1080p60</span>
           </p>
           <h2 className="t-h2 mt-[18px] max-w-[820px]" data-reveal="rise">
-            Watch live 1-tx settlement &amp; clawback auto-freeze on Testnet.
+            Watch live 1-tx settlement &amp; the clawback safety lock on Testnet.
           </h2>
         </div>
 
@@ -203,7 +203,7 @@ export function DemoVideoSection() {
                     <TokenIcon asset="reflector" size="xs" roundedFull />
                     <TokenIcon asset="chainlink" size="xs" />
                     <span className="ml-1 font-mono text-[11px]" style={{ color: "var(--ink-dim)" }}>
-                      6 Verified Contracts
+                      2 contracts, 4 it uses
                     </span>
                   </div>
                 </div>

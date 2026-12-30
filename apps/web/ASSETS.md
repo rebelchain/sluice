@@ -1,6 +1,6 @@
 # Asset inventory and attribution
 
-All visual brand marks, token icons, and protocol logos bundled under `apps/web/public/` are listed below with their source URLs and usage scope. Zero generative AI images or illustrations are included in this repository.
+All visual brand marks, token icons, and protocol logos bundled under `apps/web/public/`, and the fonts under `apps/web/src/app/fonts/`, are listed below with their source URLs and usage scope. Zero generative AI images or illustrations are included in this repository.
 
 ## Brand assets (`public/brand/`)
 
@@ -26,6 +26,15 @@ All visual brand marks, token icons, and protocol logos bundled under `apps/web/
 | `public/protocols/chainlink.svg` | Chainlink Data Feeds | SVG (`1:1` hexagon mark) | Official Chainlink hexagon mark extracted from `Chainlink-Logo-Blue.svg` | Chainlink brand guidelines |
 | `public/protocols/reflector.png` | Reflector SEP-40 Oracle | PNG (`128x128`) | `https://avatars.githubusercontent.com/u/133155245?v=4` | Reflector Oracle organization mark |
 | `public/protocols/aquarius.png` | Aquarius Stellar AMM | PNG (`128x128`) | `https://aqua.network/assets/img/aqua-logo.png` | Aquarius Network brand mark (benchmark comparison reference) |
+
+## Fonts (`src/app/fonts/`)
+
+Latin subsets of the variable fonts, as served by Google Fonts. Each license text is next to its font.
+
+| Path | Font | Format | Source | License |
+| :--- | :--- | :--- | :--- | :--- |
+| `src/app/fonts/inter-tight-latin.woff2` | Inter Tight | WOFF2, variable, latin | [Google Fonts](https://fonts.google.com/specimen/Inter+Tight) | SIL OFL 1.1 (`OFL-intertight.txt`) |
+| `src/app/fonts/jetbrains-mono-latin.woff2` | JetBrains Mono | WOFF2, variable, latin | [Google Fonts](https://fonts.google.com/specimen/JetBrains+Mono) | SIL OFL 1.1 (`OFL-jetbrainsmono.txt`) |
 
 ## Layout reference
 

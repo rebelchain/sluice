@@ -8,7 +8,7 @@ This repository was developed with AI coding assistance (Antigravity) under huma
 - **Web frontend and API (`apps/web/`):** AI assisted in scaffolding the Next.js App Router pages (`/`, `/app`, `/judge`, `/stats`), Stellar Wallets Kit integration, the server-side `/api/judge/run` relay, and Gate D4 visual QA polish.
 - **Verification and documentation (`scripts/`, `docs/`, `README.md`):** AI assisted in authoring verification scripts (`scripts/verify.sh`, `scripts/check-hygiene.mjs`) and technical documentation, grounded strictly in live Testnet deployment manifests (`deployments/testnet.json`) and executed command outputs.
 
-Claude Code was used for the later changes to reserve status and simulation labels, demo mode, small-screen layout, the 31 web tests in `apps/web/tests/`, the added contract tests, and the 27 negative controls in `qa/mutations/` run by `scripts/negative-controls.sh`.
+Claude Code was used for the later changes to reserve status and simulation labels, demo mode, small-screen layout, the 62 web tests in `apps/web/tests/`, the added contract tests, and the 33 negative controls in `qa/mutations/` run by `scripts/negative-controls.sh`. The current look of the app and its motion were also built with help from Claude Code. The layout is inspired by the Saro website template for Framer by Viyako Design; none of Saro's code or assets is used.
 
 ## Human oversight and custody
 
@@ -18,7 +18,7 @@ Claude Code was used for the later changes to reserve status and simulation labe
 ## Media honesty
 
 - **Zero generative AI imagery:** No AI-generated images, illustrations, mascots, or synthetic product screenshots are used anywhere in the application or repository.
-- **Deterministic UI assets:** All diagrams (`SettlementDiagram.tsx`, `DutchAuctionCurve.tsx`), favicon (`icon.svg`), and status indicators (`lucide-react`) are deterministic SVG and CSS rendered directly from code and live Soroban RPC state.
+- **Deterministic UI assets:** All drawings (`HowItWorksScene.tsx` with `scene.ts`, `DutchAuctionCurve.tsx`, `ClosingPanel.tsx`), favicon (`icon.svg`), and status indicators (`lucide-react`) are deterministic SVG and CSS rendered directly from code and live Soroban RPC state.
 - **Live vs. simulated labeling:** Whenever Soroban Testnet RPC is unreachable or server-side `JUDGE_*` secrets are absent, the UI explicitly renders a `Simulated / Cached` banner or badge (`Demo Mode — Simulated` in local demo mode) rather than presenting cached seed data as live ledger state.
 
 ## Demo Video & Media Honesty Disclosure

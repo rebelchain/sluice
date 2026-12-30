@@ -222,5 +222,12 @@
     "test": "cd apps/web && npx vitest run tests/rt-16-exit-desk.test.tsx -t 'counts only open orders'",
     "invariant": "INV-UI-7",
     "expect": "a finished order is counted as open"
+  },
+  {
+    "id": "NC-33",
+    "patch": "NC-33-clawback-amount.patch",
+    "test": "cd apps/web && npx vitest run tests/rt-19-clawback-amount.test.tsx",
+    "invariant": "INV-UI-8",
+    "expect": "the amount the issuer took is misstated"
   }
 ]
