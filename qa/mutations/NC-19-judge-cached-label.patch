@@ -1,8 +1,8 @@
 diff --git a/apps/web/src/components/JudgeTourClient.tsx b/apps/web/src/components/JudgeTourClient.tsx
-index 77547b2..77c35d6 100644
+index ae4d275..2b85829 100644
 --- a/apps/web/src/components/JudgeTourClient.tsx
 +++ b/apps/web/src/components/JudgeTourClient.tsx
-@@ -137,7 +137,7 @@ const STAGES: StageSpec[] = [
+@@ -152,7 +152,7 @@ const STAGES: StageSpec[] = [
  
  function snapshotToCompact(snap: ExitBoardSnapshot): JudgeShownState {
    return {

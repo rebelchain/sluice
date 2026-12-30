@@ -6,6 +6,7 @@ import { SIMULATED_LABEL } from "@/demo/seed";
 import { formatStroops, formatUsdFromStroops } from "@/lib/format";
 import { reserveStatus } from "@/lib/reserve";
 import type { ExitBoardSnapshot } from "@/lib/stellar";
+import { formatGap } from "./gap";
 import { StatusBadge } from "./StatusBadge";
 
 type Reading = { snapshot: Promise<ExitBoardSnapshot> };
@@ -48,7 +49,7 @@ async function OracleReferenceValue({ snapshot }: Reading) {
         className="tabular-nums font-mono text-[12px]"
       >
         Ref {oraclePrice ? formatUsdFromStroops(oraclePrice.price, 5) : "$0.99990"} ·{" "}
-        {oraclePrice ? `${oraclePrice.deviationBps} bps` : "0 bps"}
+        {oraclePrice ? formatGap(oraclePrice.deviationBps) : "0 bps"}
       </span>
       {cached && <StatusBadge variant="degraded" label={SIMULATED_LABEL} />}
     </>

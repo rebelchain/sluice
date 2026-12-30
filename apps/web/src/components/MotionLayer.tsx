@@ -77,7 +77,14 @@ export function MotionLayer() {
     document.addEventListener("focusin", showFocused);
 
     // What follows the scroll, all drawn by one frame loop that stops when nothing changes.
-    const scrubbed = all("[data-scrub]").map((element) => ({
+    // What is already seen stays upright: tilting it now would make it jump. Not seen yet is what
+    // starts below the screen, or still waits for its turn in the page's opening.
+    const held = (e: HTMLElement) =>
+      e.getAnimations().some((a) => Number(a.currentTime ?? 0) < Number(a.effect?.getTiming().delay ?? 0));
+    const unseen = all("[data-scrub]").filter(
+      (e) => e.getBoundingClientRect().top >= window.innerHeight || held(e),
+    );
+    const scrubbed = unseen.map((element) => ({
       element,
       style: SCRUB[element.dataset.scrub!],
       top: 0,
@@ -89,7 +96,9 @@ export function MotionLayer() {
       for (const item of scrubbed) {
         const kept = item.element.style.transform;
         item.element.style.transform = "none";
-        item.top = item.element.getBoundingClientRect().top + window.scrollY;
+        // The offset of an entrance still under way is not part of where the element rests.
+        const entering = parseFloat(getComputedStyle(item.element).translate.split(" ")[1] ?? "") || 0;
+        item.top = item.element.getBoundingClientRect().top - entering + window.scrollY;
         item.element.style.transform = kept;
       }
     };

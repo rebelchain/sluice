@@ -33,6 +33,7 @@ export async function answerFromTestnet({
   status = 0,
   recorded = 70_000_000n,
   actual = 70_000_000n,
+  deviationBps = 3,
 } = {}) {
   const sdk = await import("@stellar/stellar-sdk");
   const now = BigInt(Math.floor(Date.now() / 1000));
@@ -50,7 +51,7 @@ export async function answerFromTestnet({
       base_price: 10_001_230n,
       reflector_price: 10_001_230n,
       chainlink_price: 10_001_230n,
-      deviation_bps: 3,
+      deviation_bps: deviationBps,
       timestamp: now,
       weekend_mode: false,
     },

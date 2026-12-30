@@ -24,6 +24,7 @@ import {
 import { formatStroops, truncateAddress } from "@/lib/format";
 import { reserveStatus } from "@/lib/reserve";
 import { Lines } from "./Lines";
+import { Arrive, WAITING } from "./PageParts";
 import { StatusBadge } from "./StatusBadge";
 
 type JudgeScenario = "fill_exit" | "clawback" | "reconcile" | "resume";
@@ -229,13 +230,18 @@ function explain(result: JudgeRunResult, lockPending: boolean): string {
 }
 
 interface JudgeTourClientProps {
-  initialSnapshot: ExitBoardSnapshot;
+  /** A finished reading, or none while `pending` is still out. */
+  initialSnapshot?: ExitBoardSnapshot;
+  pending?: Promise<ExitBoardSnapshot>;
 }
 
-export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
-  const [shownState, setShownState] = useState<JudgeShownState>(() =>
-    snapshotToCompact(initialSnapshot),
+export function JudgeTourClient({ initialSnapshot, pending }: JudgeTourClientProps) {
+  const [reading, setShownState] = useState<JudgeShownState | null>(() =>
+    initialSnapshot ? snapshotToCompact(initialSnapshot) : null,
   );
+  // Until the first reading arrives, nothing below shows a figure or runs a stage.
+  const waiting = reading === null;
+  const shownState = reading ?? snapshotToCompact(WAITING);
   const [selectedStage, setSelectedStage] = useState<JudgeScenario>("fill_exit");
   const [runningStage, setRunningStage] = useState<JudgeScenario | null>(null);
   const [results, setResults] = useState<Partial<Record<JudgeScenario, JudgeRunResult>>>({});
@@ -427,12 +433,33 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
 
   return (
     <div className="sl-wrap pb-4" data-lively>
+      {pending && (
+        // A reading asked for in the meantime is newer than the one the page was opened with.
+        <Arrive
+          pending={pending}
+          onArrive={(first) => setShownState((now) => now ?? snapshotToCompact(first))}
+          onFail={() => void handleRefreshState()}
+        />
+      )}
+      <div className="pt-6 text-center">
+        <p className="sl-tag sl-enter" style={after(100)}>
+          <span>Live demo</span>
+          <span>No wallet needed</span>
+        </p>
+        <h1 className="sl-enter-lines mt-[18px] text-[42px] font-semibold leading-[1] tracking-[-0.04em] sm:text-[56px] lg:text-[68px]">
+          <Lines lines={["Break the vault.", <span key="accent" className="t-accent">Watch it lock.</span>]} delays={[150, 270]} />
+        </h1>
+        <p className="t-lead sl-enter mt-3.5" style={after(420)}>
+          Four stages on Stellar Testnet.{DEMO_MODE ? "" : " Each one is a real transaction."}
+        </p>
+      </div>
+
       {/* Global Frozen Banner */}
       {isFrozen && (
         <div
           data-testid="banner-protocol-frozen"
           role="alert"
-          className="flex items-start gap-3 rounded-[18px] px-4 py-3.5 sm:px-5"
+          className="mt-6 flex items-start gap-3 rounded-[18px] px-4 py-3.5 sm:px-5"
           style={{ backgroundColor: "var(--status-frozen-bg)", color: "var(--status-frozen)" }}
         >
           <OctagonAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
@@ -446,19 +473,6 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
           </div>
         </div>
       )}
-
-      <div className="pt-6 text-center">
-        <p className="sl-tag sl-enter" style={after(100)}>
-          <span>Live demo</span>
-          <span>No wallet needed</span>
-        </p>
-        <h1 className="sl-enter-lines mt-[18px] text-[42px] font-semibold leading-[1] tracking-[-0.04em] sm:text-[56px] lg:text-[68px]">
-          <Lines lines={["Break the vault.", <span key="accent" className="t-accent">Watch it lock.</span>]} delays={[150, 270]} />
-        </h1>
-        <p className="t-lead sl-enter mt-3.5" style={after(420)}>
-          Four stages on Stellar Testnet.{DEMO_MODE ? "" : " Each one is a real transaction."}
-        </p>
-      </div>
 
       <div className="mt-7 grid items-start gap-5 lg:mt-11 lg:grid-cols-[330px_minmax(0,1fr)]">
         {/* Left: the four stages */}
@@ -547,12 +561,18 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge
-                testId="judge-protocol-status"
-                simulated={isSimulated}
-                variant={reserves.variant}
-                label={reserves.label}
-              />
+              {waiting ? (
+                <span className="text-[14px]" style={{ color: "var(--ink-secondary)" }}>
+                  Reading Stellar Testnet…
+                </span>
+              ) : (
+                <StatusBadge
+                  testId="judge-protocol-status"
+                  simulated={isSimulated}
+                  variant={reserves.variant}
+                  label={reserves.label}
+                />
+              )}
               {isSimulated && (
                 <div data-testid="judge-state-source">
                   <StatusBadge variant="degraded" label={SIMULATED_LABEL} />
@@ -567,7 +587,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
             className="sl-inner mt-6 sm:p-7"
           >
             <p className="mb-4 text-[14px]" style={{ color: "var(--ink-secondary)" }}>
-              Status <strong style={{ color: reserves.color }}>{shownState.status}</strong>
+              Status <strong style={{ color: waiting ? undefined : reserves.color }}>{waiting ? "…" : shownState.status}</strong>
             </p>
             <div className="grid gap-3 sm:grid-cols-[1.5fr_1fr_1fr]">
               <div>
@@ -579,18 +599,18 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
                     </span>
                   )}
                   <span style={{ color: deficit > 0n ? "var(--status-frozen)" : "var(--ink)" }}>
-                    {formatStroops(shownState.actualRwaBalance, 2)}
+                    {waiting ? "…" : formatStroops(shownState.actualRwaBalance, 2)}
                   </span>
                 </p>
               </div>
               <div>
                 <p style={{ color: "var(--ink-secondary)" }}>Owed to sellers</p>
-                <p className="t-big">{formatStroops(shownState.recordedRwaBalance, 2)}</p>
+                <p className="t-big">{waiting ? "…" : formatStroops(shownState.recordedRwaBalance, 2)}</p>
               </div>
               <div>
                 <p style={{ color: "var(--ink-secondary)" }}>Missing</p>
                 <p className="t-big" style={{ color: deficit > 0n ? "var(--status-frozen)" : "var(--ink)" }}>
-                  {formatStroops(shownState.deficit, 2)}
+                  {waiting ? "…" : formatStroops(shownState.deficit, 2)}
                 </p>
               </div>
             </div>
@@ -601,7 +621,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
             >
               <div
                 className="sl-fill h-full rounded-full"
-                style={{ transform: filled(heldPct), background: "var(--ink)" }}
+                style={{ transform: filled(waiting ? 0 : heldPct), background: "var(--ink)" }}
               />
             </div>
           </div>
@@ -696,7 +716,7 @@ export function JudgeTourClient({ initialSnapshot }: JudgeTourClientProps) {
               <button
                 type="button"
                 data-testid={`judge-run-btn-${primaryStage.index}`}
-                disabled={isBusy}
+                disabled={isBusy || waiting}
                 onClick={() => void handleRunStage(primaryStage)}
                 className="sluice-btn sl-btn sl-btn-primary"
               >
